@@ -2497,6 +2497,189 @@ const Controller = {
     return { uploadsLast7Days: { labels, values }, profilesByProvince };
   },
   
+  async renderReviewsManagementContainer() {
+    DOM.viewContent.innerHTML = `
+      <div class="space-y-6 animate-slide-up">
+        <div class="card-surface p-5 border border-[#D8C8FF]">
+          <h3 class="text-base font-extrabold text-[#6A3DFF] mb-2 flex items-center gap-2">
+            <i class="fas fa-shield-check"></i> สร้างลิงก์ "รีวิวยืนยันการนัดพบจริง"
+          </h3>
+          <p class="text-xs text-[#685E7E] mb-3">ส่งให้ลูกค้าหลังจบงาน เพื่อรับป้ายสีเขียว <strong>✓ ยืนยันการนัดพบจริง</strong> (ใช้ได้ 1 ครั้ง)</p>
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+            <div class="md:col-span-6">
+              <label class="label-style" for="tok-profile-select">เลือกโปรไฟล์น้อง</label>
+              <select id="tok-profile-select" class="form-input-high">
+                ${AppState.allProfiles.map(p => `<option value="${Utils.escapeHtml(p.id)}" data-slug="${Utils.escapeHtml(p.slug || p.id)}">น้อง${Utils.escapeHtml(p.name || '-')} (ID: ${Utils.escapeHtml(p.id)})</option>`).join('')}
+              </select>
+            </div>
+            <div class="md:col-span-3">
+              <label class="label-style" for="tok-hours-select">อายุลิงก์</label>
+              <select id="tok-hours-select" class="form-input-high">
+                <option value="24">24 ชั่วโมง</option>
+                <option value="72">3 วัน</option>
+                <option value="168" selected>7 วัน</option>
+              </select>
+            </div>
+            <div class="md:col-span-3">
+              <button type="button" id="btn-gen-review-token" class="w-full py-3 btn-pro text-xs"><i class="fas fa-link"></i> สร้างลิงก์รีวิว</button>
+            </div>
+          </div>
+          <div id="review-token-output" class="hidden mt-3 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs space-y-1.5"></div>
+        </div>
+
+        <div class="card-surface p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E8DDFF]">
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="rev-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-gradient-to-r from-[#6A3DFF] to-[#E8479F] text-white shadow" data-status="pending">⏳ รออนุมัติ</button>
+              <button type="button" class="rev-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF]" data-status="approved">✅ อนุมัติแล้ว</button>
+              <button type="button" class="rev-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF]" data-status="rejected">❌ ปฏิเสธ/ซ่อน</button>
+              <button type="button" class="rev-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF]" data-status="all">📋 ทั้งหมด</button>
+            </div>
+            <button type="button" id="btn-bulk-approve-pending" class="hidden px-4 py-2 rounded-full text-xs font-extrabold bg-emerald-600 text-white hover:bg-emerald-700 shadow">✅ อนุมัติทั้งหมดที่รอ</button>
+          </div>
+          <div id="admin-reviews-list" class="mt-4 space-y-3"><div class="flex justify-center p-10"><div class="loader-lg"></div></div></div>
+        </div>
+      </div>
+    `;
+
+    let activeStatusFilter = 'pending';
+    const profileMap = new Map(AppState.allProfiles.map(p => [String(p.id), p]));
+    const purgeNow = () => { if (typeof Controller.purgeLiveWebCache === 'function') void Controller.purgeLiveWebCache(true); };
+
+    document.getElementById('btn-gen-review-token')?.addEventListener('click', async () => {
+      const secret = (localStorage.getItem('fmh_purge_secret') || '').trim();
+      if (!secret) return UI.showToast('กรุณาใส่รหัสในเมนูตั้งค่าก่อน', 'error', 4000);
+      const sel = document.getElementById('tok-profile-select');
+      const pid = Number(sel?.value);
+      const slug = sel?.options[sel.selectedIndex]?.dataset?.slug || pid;
+      const hours = Number(document.getElementById('tok-hours-select')?.value) || 168;
+      const btn = document.getElementById('btn-gen-review-token');
+      UI.toggleButtonLoading(btn, true, 'กำลังสร้าง...');
+      try {
+        const res = await fetch('https://firstmodelhub.com/api/reviews/token', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pin: secret, profileId: pid, expiresHours: hours })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.token) throw new Error(data.error || 'สร้าง Token ไม่สำเร็จ');
+        const link = `https://firstmodelhub.com/sideline/${encodeURIComponent(slug)}?review_token=${encodeURIComponent(data.token)}`;
+        const out = document.getElementById('review-token-output');
+        out.classList.remove('hidden');
+        out.innerHTML = `<div class="font-bold text-emerald-800">✅ สร้างลิงก์สำเร็จ!</div><div class="flex flex-wrap gap-2"><input type="text" readonly value="${Utils.escapeHtml(link)}" class="form-input-high text-xs flex-1" onclick="this.select()"><button type="button" id="btn-copy-rev-link" class="px-3 py-2 rounded-lg bg-emerald-600 text-white font-bold text-xs">คัดลอกลิงก์</button></div>`;
+        document.getElementById('btn-copy-rev-link')?.addEventListener('click', () => { navigator.clipboard?.writeText(link); UI.showToast('คัดลอกลิงก์แล้ว!', 'success'); });
+        AdminSoundEffects.playSuccessBoom();
+      } catch (err) { UI.showToast(err.message, 'error', 4000); }
+      finally { UI.toggleButtonLoading(btn, false, '<i class="fas fa-link"></i> สร้างลิงก์รีวิว'); }
+    });
+
+    const loadReviews = async () => {
+      const listEl = document.getElementById('admin-reviews-list');
+      const bulkBtn = document.getElementById('btn-bulk-approve-pending');
+      if (!listEl) return;
+      listEl.innerHTML = `<div class="flex justify-center p-10"><div class="loader-lg"></div></div>`;
+      let q = supabase.from('profile_reviews').select('*').order('created_at', { ascending: false }).limit(200);
+      if (activeStatusFilter !== 'all') q = q.eq('status', activeStatusFilter);
+      const { data: rows, error } = await q;
+      if (error) {
+        listEl.innerHTML = `<div class="p-6 text-center text-rose-600 font-bold text-sm">โหลดรีวิวไม่สำเร็จ: ${Utils.escapeHtml(error.message)}<br><span class="text-xs text-[#685E7E]">(เช็กว่ารัน SQL เปิดสิทธิ์ RLS profile_reviews ใน Supabase แล้ว)</span></div>`;
+        return;
+      }
+      const reviews = rows || [];
+      if (bulkBtn) bulkBtn.classList.toggle('hidden', activeStatusFilter !== 'pending' || reviews.length === 0);
+      if (reviews.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-12 text-[#685E7E] font-bold text-sm"><i class="fas fa-check-circle text-3xl text-emerald-500 mb-2 block"></i>ไม่มีรีวิวในหมวดนี้</div>`;
+        return;
+      }
+      listEl.innerHTML = reviews.map(r => {
+        const prof = profileMap.get(String(r.profile_id));
+        const pName = prof ? `น้อง${prof.name}` : `Profile #${r.profile_id}`;
+        const stars = '★'.repeat(Math.min(5, Math.max(1, Number(r.rating) || 5)));
+        const tags = Array.isArray(r.tags) ? r.tags : [];
+        const badge = {
+          pending: '<span class="bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-0.5 rounded-full text-[10px] font-black">⏳ รออนุมัติ</span>',
+          approved: '<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-0.5 rounded-full text-[10px] font-black">✅ อนุมัติแล้ว</span>',
+          rejected: '<span class="bg-rose-100 text-rose-700 border border-rose-300 px-2.5 py-0.5 rounded-full text-[10px] font-black">❌ ปฏิเสธ/ซ่อน</span>'
+        }[r.status] || '';
+        return `
+          <div class="p-4 bg-[#F8F5FF] border border-[#E8DDFF] rounded-2xl space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-extrabold text-sm text-[#6A3DFF]">${Utils.escapeHtml(pName)}</span>${badge}
+                ${r.is_verified_booking ? '<span class="bg-emerald-600 text-white px-2 py-0.5 rounded-full text-[10px] font-bold">✓ ยืนยันการนัดพบจริง</span>' : ''}
+                ${r.moderation_reason ? `<span class="bg-rose-600 text-white px-2 py-0.5 rounded-full text-[10px] font-bold">⚠️ ${Utils.escapeHtml(r.moderation_reason)}</span>` : ''}
+              </div>
+              <span class="text-amber-500 text-sm font-black">${stars}</span>
+            </div>
+            <div class="text-xs text-[#685E7E] font-bold">ผู้รีวิว: <span class="text-[#1F1733]">${Utils.escapeHtml(r.reviewer_name || 'ไม่ระบุชื่อ')}</span> • ${r.created_at ? new Date(r.created_at).toLocaleString('th-TH') : '-'} • 👍 ${Number(r.helpful_count) || 0}</div>
+            ${tags.length ? `<div class="flex flex-wrap gap-1.5">${tags.map(t => `<span class="bg-white border border-[#E8DDFF] text-[#6A3DFF] px-2.5 py-0.5 rounded-full text-[10px] font-bold">#${Utils.escapeHtml(t)}</span>`).join('')}</div>` : ''}
+            <p class="text-sm text-[#1F1733] bg-white p-3 rounded-xl border border-[#E8DDFF] whitespace-pre-wrap">${Utils.escapeHtml(r.comment || '')}</p>
+            <div class="flex flex-wrap gap-2 pt-1">
+              ${r.status !== 'approved' ? `<button type="button" class="rev-act-approve px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold" data-id="${r.id}">✅ อนุมัติขึ้นเว็บ</button>` : ''}
+              ${r.status !== 'rejected' ? `<button type="button" class="rev-act-reject px-3.5 py-1.5 rounded-xl bg-amber-100 text-amber-800 border border-amber-300 text-xs font-extrabold" data-id="${r.id}">❌ ซ่อน/ปฏิเสธ</button>` : ''}
+              <button type="button" class="rev-act-edit px-3.5 py-1.5 rounded-xl bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF] text-xs font-extrabold" data-id="${r.id}">✏️ แก้ไข</button>
+              <button type="button" class="rev-act-delete ml-auto px-3.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 text-xs font-extrabold" data-id="${r.id}">🗑️ ลบ</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      const upd = async (id, st, lbl) => {
+        const { error: uErr } = await supabase.from('profile_reviews').update({ status: st, moderation_reason: null }).eq('id', id);
+        if (uErr) return UI.showToast(uErr.message, 'error');
+        purgeNow(); AdminSoundEffects.playSuccessBoom(); UI.showToast(`${lbl}แล้ว`, 'success');
+        await Promise.all([loadReviews(), Controller.refreshPendingReviewsBadge()]);
+      };
+      listEl.querySelectorAll('.rev-act-approve').forEach(b => b.onclick = () => upd(b.dataset.id, 'approved', 'อนุมัติรีวิว'));
+      listEl.querySelectorAll('.rev-act-reject').forEach(b => b.onclick = () => upd(b.dataset.id, 'rejected', 'ซ่อนรีวิว'));
+      listEl.querySelectorAll('.rev-act-delete').forEach(b => b.onclick = () => UI.showModal({
+        title: 'ลบรีวิวถาวร', message: 'ยืนยันลบรีวิวนี้ออกจากระบบถาวร?', confirmText: 'ยืนยันลบ',
+        onConfirm: async () => {
+          const { error: dErr } = await supabase.from('profile_reviews').delete().eq('id', b.dataset.id);
+          if (dErr) return UI.showToast(dErr.message, 'error');
+          purgeNow(); UI.showToast('ลบรีวิวแล้ว', 'success');
+          await Promise.all([loadReviews(), Controller.refreshPendingReviewsBadge()]);
+        }
+      }));
+      listEl.querySelectorAll('.rev-act-edit').forEach(b => b.onclick = () => {
+        const rev = reviews.find(x => String(x.id) === String(b.dataset.id));
+        if (!rev) return;
+        UI.showModal({
+          title: '✏️ แก้ไขรีวิวก่อนอนุมัติ',
+          message: `<div class="space-y-3 text-left"><div><label class="label-style">ชื่อผู้รีวิว</label><input type="text" id="edit-rev-name" class="form-input-high" value="${Utils.escapeHtml(rev.reviewer_name || '')}"></div><div><label class="label-style">ข้อความ</label><textarea id="edit-rev-comment" rows="4" class="form-input-high">${Utils.escapeHtml(rev.comment || '')}</textarea></div></div>`,
+          confirmText: 'บันทึกและอนุมัติ', isDestructive: false,
+          onConfirm: async () => {
+            const nn = document.getElementById('edit-rev-name')?.value?.trim() || 'ผู้ใช้ไม่ประสงค์ออกนาม';
+            const nc = document.getElementById('edit-rev-comment')?.value?.trim() || '';
+            if (nc.length < 3) return UI.showToast('ข้อความสั้นเกินไป', 'error');
+            const { error: eErr } = await supabase.from('profile_reviews').update({ reviewer_name: nn, comment: nc, status: 'approved', moderation_reason: null }).eq('id', rev.id);
+            if (eErr) return UI.showToast(eErr.message, 'error');
+            purgeNow(); AdminSoundEffects.playSuccessBoom(); UI.showToast('บันทึกและอนุมัติแล้ว!', 'success');
+            await Promise.all([loadReviews(), Controller.refreshPendingReviewsBadge()]);
+          }
+        });
+      });
+    };
+
+    document.getElementById('btn-bulk-approve-pending')?.addEventListener('click', () => UI.showModal({
+      title: 'อนุมัติทั้งหมดที่รอ', message: 'อนุมัติรีวิวสถานะรออนุมัติทั้งหมดขึ้นหน้าเว็บ?', confirmText: 'อนุมัติทั้งหมด', isDestructive: false,
+      onConfirm: async () => {
+        const { error } = await supabase.from('profile_reviews').update({ status: 'approved', moderation_reason: null }).eq('status', 'pending');
+        if (error) return UI.showToast(error.message, 'error');
+        purgeNow(); AdminSoundEffects.playSuccessBoom(); UI.showToast('อนุมัติทั้งหมดแล้ว!', 'success');
+        await Promise.all([loadReviews(), Controller.refreshPendingReviewsBadge()]);
+      }
+    }));
+
+    document.querySelectorAll('.rev-tab-btn').forEach(btn => btn.addEventListener('click', () => {
+      AdminSoundEffects.playPop(); activeStatusFilter = btn.dataset.status;
+      document.querySelectorAll('.rev-tab-btn').forEach(b => {
+        b.className = b === btn ? 'rev-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-gradient-to-r from-[#6A3DFF] to-[#E8479F] text-white shadow' : 'rev-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF]';
+      });
+      loadReviews();
+    }));
+
+    loadReviews();
+  },
+
   renderDashboardContainer() {
     const { profiles, featured, provinces, totalLikes } = AppState.stats;
     const dashboardStats = Controller.calculateDashboardStats();
@@ -3933,188 +4116,7 @@ const Controller = {
 };
 
 
-  async renderReviewsManagementContainer() {
-    DOM.viewContent.innerHTML = `
-      <div class="space-y-6 animate-slide-up">
-        <div class="card-surface p-5 border border-[#D8C8FF]">
-          <h3 class="text-base font-extrabold text-[#6A3DFF] mb-2 flex items-center gap-2">
-            <i class="fas fa-shield-check"></i> สร้างลิงก์ "รีวิวยืนยันการนัดพบจริง"
-          </h3>
-          <p class="text-xs text-[#685E7E] mb-3">ส่งให้ลูกค้าหลังจบงาน เพื่อรับป้ายสีเขียว <strong>✓ ยืนยันการนัดพบจริง</strong> (ใช้ได้ 1 ครั้ง)</p>
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-            <div class="md:col-span-6">
-              <label class="label-style" for="tok-profile-select">เลือกโปรไฟล์น้อง</label>
-              <select id="tok-profile-select" class="form-input-high">
-                ${AppState.allProfiles.map(p => `<option value="${Utils.escapeHtml(p.id)}" data-slug="${Utils.escapeHtml(p.slug || p.id)}">น้อง${Utils.escapeHtml(p.name || '-')} (ID: ${Utils.escapeHtml(p.id)})</option>`).join('')}
-              </select>
-            </div>
-            <div class="md:col-span-3">
-              <label class="label-style" for="tok-hours-select">อายุลิงก์</label>
-              <select id="tok-hours-select" class="form-input-high">
-                <option value="24">24 ชั่วโมง</option>
-                <option value="72">3 วัน</option>
-                <option value="168" selected>7 วัน</option>
-              </select>
-            </div>
-            <div class="md:col-span-3">
-              <button type="button" id="btn-gen-review-token" class="w-full py-3 btn-pro text-xs"><i class="fas fa-link"></i> สร้างลิงก์รีวิว</button>
-            </div>
-          </div>
-          <div id="review-token-output" class="hidden mt-3 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs space-y-1.5"></div>
-        </div>
-
-        <div class="card-surface p-5">
-          <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E8DDFF]">
-            <div class="flex flex-wrap gap-2">
-              <button type="button" class="rev-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-gradient-to-r from-[#6A3DFF] to-[#E8479F] text-white shadow" data-status="pending">⏳ รออนุมัติ</button>
-              <button type="button" class="rev-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF]" data-status="approved">✅ อนุมัติแล้ว</button>
-              <button type="button" class="rev-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF]" data-status="rejected">❌ ปฏิเสธ/ซ่อน</button>
-              <button type="button" class="rev-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF]" data-status="all">📋 ทั้งหมด</button>
-            </div>
-            <button type="button" id="btn-bulk-approve-pending" class="hidden px-4 py-2 rounded-full text-xs font-extrabold bg-emerald-600 text-white hover:bg-emerald-700 shadow">✅ อนุมัติทั้งหมดที่รอ</button>
-          </div>
-          <div id="admin-reviews-list" class="mt-4 space-y-3"><div class="flex justify-center p-10"><div class="loader-lg"></div></div></div>
-        </div>
-      </div>
-    `;
-
-    let activeStatusFilter = 'pending';
-    const profileMap = new Map(AppState.allProfiles.map(p => [String(p.id), p]));
-    const purgeNow = () => { if (typeof Controller.purgeLiveWebCache === 'function') void Controller.purgeLiveWebCache(true); };
-
-    document.getElementById('btn-gen-review-token')?.addEventListener('click', async () => {
-      const secret = (localStorage.getItem('fmh_purge_secret') || '').trim();
-      if (!secret) return UI.showToast('กรุณาใส่รหัสในเมนูตั้งค่าก่อน', 'error', 4000);
-      const sel = document.getElementById('tok-profile-select');
-      const pid = Number(sel?.value);
-      const slug = sel?.options[sel.selectedIndex]?.dataset?.slug || pid;
-      const hours = Number(document.getElementById('tok-hours-select')?.value) || 168;
-      const btn = document.getElementById('btn-gen-review-token');
-      UI.toggleButtonLoading(btn, true, 'กำลังสร้าง...');
-      try {
-        const res = await fetch('https://firstmodelhub.com/api/reviews/token', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ pin: secret, profileId: pid, expiresHours: hours })
-        });
-        const data = await res.json();
-        if (!res.ok || !data.token) throw new Error(data.error || 'สร้าง Token ไม่สำเร็จ');
-        const link = `https://firstmodelhub.com/sideline/${encodeURIComponent(slug)}?review_token=${encodeURIComponent(data.token)}`;
-        const out = document.getElementById('review-token-output');
-        out.classList.remove('hidden');
-        out.innerHTML = `<div class="font-bold text-emerald-800">✅ สร้างลิงก์สำเร็จ!</div><div class="flex flex-wrap gap-2"><input type="text" readonly value="${Utils.escapeHtml(link)}" class="form-input-high text-xs flex-1" onclick="this.select()"><button type="button" id="btn-copy-rev-link" class="px-3 py-2 rounded-lg bg-emerald-600 text-white font-bold text-xs">คัดลอกลิงก์</button></div>`;
-        document.getElementById('btn-copy-rev-link')?.addEventListener('click', () => { navigator.clipboard?.writeText(link); UI.showToast('คัดลอกลิงก์แล้ว!', 'success'); });
-        AdminSoundEffects.playSuccessBoom();
-      } catch (err) { UI.showToast(err.message, 'error', 4000); }
-      finally { UI.toggleButtonLoading(btn, false, '<i class="fas fa-link"></i> สร้างลิงก์รีวิว'); }
-    });
-
-    const loadReviews = async () => {
-      const listEl = document.getElementById('admin-reviews-list');
-      const bulkBtn = document.getElementById('btn-bulk-approve-pending');
-      if (!listEl) return;
-      listEl.innerHTML = `<div class="flex justify-center p-10"><div class="loader-lg"></div></div>`;
-      let q = supabase.from('profile_reviews').select('*').order('created_at', { ascending: false }).limit(200);
-      if (activeStatusFilter !== 'all') q = q.eq('status', activeStatusFilter);
-      const { data: rows, error } = await q;
-      if (error) {
-        listEl.innerHTML = `<div class="p-6 text-center text-rose-600 font-bold text-sm">โหลดรีวิวไม่สำเร็จ: ${Utils.escapeHtml(error.message)}<br><span class="text-xs text-[#685E7E]">(เช็กว่ารัน SQL เปิดสิทธิ์ RLS profile_reviews ใน Supabase แล้ว)</span></div>`;
-        return;
-      }
-      const reviews = rows || [];
-      if (bulkBtn) bulkBtn.classList.toggle('hidden', activeStatusFilter !== 'pending' || reviews.length === 0);
-      if (reviews.length === 0) {
-        listEl.innerHTML = `<div class="text-center py-12 text-[#685E7E] font-bold text-sm"><i class="fas fa-check-circle text-3xl text-emerald-500 mb-2 block"></i>ไม่มีรีวิวในหมวดนี้</div>`;
-        return;
-      }
-      listEl.innerHTML = reviews.map(r => {
-        const prof = profileMap.get(String(r.profile_id));
-        const pName = prof ? `น้อง${prof.name}` : `Profile #${r.profile_id}`;
-        const stars = '★'.repeat(Math.min(5, Math.max(1, Number(r.rating) || 5)));
-        const tags = Array.isArray(r.tags) ? r.tags : [];
-        const badge = {
-          pending: '<span class="bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-0.5 rounded-full text-[10px] font-black">⏳ รออนุมัติ</span>',
-          approved: '<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-0.5 rounded-full text-[10px] font-black">✅ อนุมัติแล้ว</span>',
-          rejected: '<span class="bg-rose-100 text-rose-700 border border-rose-300 px-2.5 py-0.5 rounded-full text-[10px] font-black">❌ ปฏิเสธ/ซ่อน</span>'
-        }[r.status] || '';
-        return `
-          <div class="p-4 bg-[#F8F5FF] border border-[#E8DDFF] rounded-2xl space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="font-extrabold text-sm text-[#6A3DFF]">${Utils.escapeHtml(pName)}</span>${badge}
-                ${r.is_verified_booking ? '<span class="bg-emerald-600 text-white px-2 py-0.5 rounded-full text-[10px] font-bold">✓ ยืนยันการนัดพบจริง</span>' : ''}
-                ${r.moderation_reason ? `<span class="bg-rose-600 text-white px-2 py-0.5 rounded-full text-[10px] font-bold">⚠️ ${Utils.escapeHtml(r.moderation_reason)}</span>` : ''}
-              </div>
-              <span class="text-amber-500 text-sm font-black">${stars}</span>
-            </div>
-            <div class="text-xs text-[#685E7E] font-bold">ผู้รีวิว: <span class="text-[#1F1733]">${Utils.escapeHtml(r.reviewer_name || 'ไม่ระบุชื่อ')}</span> • ${r.created_at ? new Date(r.created_at).toLocaleString('th-TH') : '-'} • 👍 ${Number(r.helpful_count) || 0}</div>
-            ${tags.length ? `<div class="flex flex-wrap gap-1.5">${tags.map(t => `<span class="bg-white border border-[#E8DDFF] text-[#6A3DFF] px-2.5 py-0.5 rounded-full text-[10px] font-bold">#${Utils.escapeHtml(t)}</span>`).join('')}</div>` : ''}
-            <p class="text-sm text-[#1F1733] bg-white p-3 rounded-xl border border-[#E8DDFF] whitespace-pre-wrap">${Utils.escapeHtml(r.comment || '')}</p>
-            <div class="flex flex-wrap gap-2 pt-1">
-              ${r.status !== 'approved' ? `<button type="button" class="rev-act-approve px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold" data-id="${r.id}">✅ อนุมัติขึ้นเว็บ</button>` : ''}
-              ${r.status !== 'rejected' ? `<button type="button" class="rev-act-reject px-3.5 py-1.5 rounded-xl bg-amber-100 text-amber-800 border border-amber-300 text-xs font-extrabold" data-id="${r.id}">❌ ซ่อน/ปฏิเสธ</button>` : ''}
-              <button type="button" class="rev-act-edit px-3.5 py-1.5 rounded-xl bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF] text-xs font-extrabold" data-id="${r.id}">✏️ แก้ไข</button>
-              <button type="button" class="rev-act-delete ml-auto px-3.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 text-xs font-extrabold" data-id="${r.id}">🗑️ ลบ</button>
-            </div>
-          </div>`;
-      }).join('');
-
-      const upd = async (id, st, lbl) => {
-        const { error: uErr } = await supabase.from('profile_reviews').update({ status: st, moderation_reason: null }).eq('id', id);
-        if (uErr) return UI.showToast(uErr.message, 'error');
-        purgeNow(); AdminSoundEffects.playSuccessBoom(); UI.showToast(`${lbl}แล้ว`, 'success');
-        await Promise.all([loadReviews(), Controller.refreshPendingReviewsBadge()]);
-      };
-      listEl.querySelectorAll('.rev-act-approve').forEach(b => b.onclick = () => upd(b.dataset.id, 'approved', 'อนุมัติรีวิว'));
-      listEl.querySelectorAll('.rev-act-reject').forEach(b => b.onclick = () => upd(b.dataset.id, 'rejected', 'ซ่อนรีวิว'));
-      listEl.querySelectorAll('.rev-act-delete').forEach(b => b.onclick = () => UI.showModal({
-        title: 'ลบรีวิวถาวร', message: 'ยืนยันลบรีวิวนี้ออกจากระบบถาวร?', confirmText: 'ยืนยันลบ',
-        onConfirm: async () => {
-          const { error: dErr } = await supabase.from('profile_reviews').delete().eq('id', b.dataset.id);
-          if (dErr) return UI.showToast(dErr.message, 'error');
-          purgeNow(); UI.showToast('ลบรีวิวแล้ว', 'success');
-          await Promise.all([loadReviews(), Controller.refreshPendingReviewsBadge()]);
-        }
-      }));
-      listEl.querySelectorAll('.rev-act-edit').forEach(b => b.onclick = () => {
-        const rev = reviews.find(x => String(x.id) === String(b.dataset.id));
-        if (!rev) return;
-        UI.showModal({
-          title: '✏️ แก้ไขรีวิวก่อนอนุมัติ',
-          message: `<div class="space-y-3 text-left"><div><label class="label-style">ชื่อผู้รีวิว</label><input type="text" id="edit-rev-name" class="form-input-high" value="${Utils.escapeHtml(rev.reviewer_name || '')}"></div><div><label class="label-style">ข้อความ</label><textarea id="edit-rev-comment" rows="4" class="form-input-high">${Utils.escapeHtml(rev.comment || '')}</textarea></div></div>`,
-          confirmText: 'บันทึกและอนุมัติ', isDestructive: false,
-          onConfirm: async () => {
-            const nn = document.getElementById('edit-rev-name')?.value?.trim() || 'ผู้ใช้ไม่ประสงค์ออกนาม';
-            const nc = document.getElementById('edit-rev-comment')?.value?.trim() || '';
-            if (nc.length < 3) return UI.showToast('ข้อความสั้นเกินไป', 'error');
-            const { error: eErr } = await supabase.from('profile_reviews').update({ reviewer_name: nn, comment: nc, status: 'approved', moderation_reason: null }).eq('id', rev.id);
-            if (eErr) return UI.showToast(eErr.message, 'error');
-            purgeNow(); AdminSoundEffects.playSuccessBoom(); UI.showToast('บันทึกและอนุมัติแล้ว!', 'success');
-            await Promise.all([loadReviews(), Controller.refreshPendingReviewsBadge()]);
-          }
-        });
-      });
-    };
-
-    document.getElementById('btn-bulk-approve-pending')?.addEventListener('click', () => UI.showModal({
-      title: 'อนุมัติทั้งหมดที่รอ', message: 'อนุมัติรีวิวสถานะรออนุมัติทั้งหมดขึ้นหน้าเว็บ?', confirmText: 'อนุมัติทั้งหมด', isDestructive: false,
-      onConfirm: async () => {
-        const { error } = await supabase.from('profile_reviews').update({ status: 'approved', moderation_reason: null }).eq('status', 'pending');
-        if (error) return UI.showToast(error.message, 'error');
-        purgeNow(); AdminSoundEffects.playSuccessBoom(); UI.showToast('อนุมัติทั้งหมดแล้ว!', 'success');
-        await Promise.all([loadReviews(), Controller.refreshPendingReviewsBadge()]);
-      }
-    }));
-
-    document.querySelectorAll('.rev-tab-btn').forEach(btn => btn.addEventListener('click', () => {
-      AdminSoundEffects.playPop(); activeStatusFilter = btn.dataset.status;
-      document.querySelectorAll('.rev-tab-btn').forEach(b => {
-        b.className = b === btn ? 'rev-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-gradient-to-r from-[#6A3DFF] to-[#E8479F] text-white shadow' : 'rev-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF]';
-      });
-      loadReviews();
-    }));
-
-    loadReviews();
-  },
+  
 
   window.showSystemStatusModal = function() {
   AdminSoundEffects.playPop();
