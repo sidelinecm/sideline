@@ -1145,9 +1145,13 @@ const Utils = {
     }
     let s = String(path || '').trim();
     if (!s || s === 'null' || s === 'undefined' || s === '[object Object]') return '';
+    
+    // ถ้ารูปเป็น URL เต็มของ Cloudinary หรือเว็บอื่นอยู่แล้ว (ไม่ว่าจะ dduxw7k4 หรือ l7hfxozn) ใช้ตรงๆ เลย
     if (s.startsWith('http://') || s.startsWith('https://') || s.startsWith('blob:') || s.startsWith('data:')) {
       return s;
     }
+    
+    // ถ้าเก็บเป็นพาธสั้น ให้แปะ Cloudinary ตาม CLOUD_NAME ปัจจุบัน
     s = s.replace(/^\/+/, '');
     if (!s.startsWith('images/') && !s.includes('/')) {
       s = 'images/' + s;
@@ -1156,6 +1160,18 @@ const Utils = {
   },
 
   getProfileMainImage(p) {
+    if (!p) return '';
+    if (p.imagePath && typeof p.imagePath === 'string' && p.imagePath.trim() && p.imagePath.trim() !== 'null') {
+      const resolved = this.resolveImgUrl(p.imagePath);
+      if (resolved) return resolved;
+    }
+    const gal = this.parseGallery ? this.parseGallery(p.galleryPaths || p.photos || p.images || []) : [];
+    if (gal.length > 0) {
+      const resolved = this.resolveImgUrl(gal[0]);
+      if (resolved) return resolved;
+    }
+    return '';
+  },getProfileMainImage(p) {
     if (!p) return '';
     if (p.imagePath && typeof p.imagePath === 'string' && p.imagePath.trim() && p.imagePath.trim() !== 'null') {
       const resolved = this.resolveImgUrl(p.imagePath);
