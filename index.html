@@ -1144,14 +1144,49 @@ const Utils = {
       .replace(/'/g, '&#39;');
   },
 
+  parseGallery(val) {
+    if (!val) return [];
+    if (Array.isArray(val)) return val;
+    if (typeof val === 'string') {
+      const t = val.trim();
+      if (t.startsWith('[')) {
+        try { return JSON.parse(t); } catch (_) { return []; }
+      }
+      if (t.startsWith('http') || t.startsWith('/') || t.includes(',')) {
+        return t.split(/[\r\n]+|,\s*(?=https?:\/\/|\/)/).map(s => s.trim()).filter(Boolean);
+      }
+      return [t];
+    }
+    return [];
+  },
+
   resolveImgUrl(path) {
     if (!path) return '';
-    const s = String(path).trim();
-    if (!s) return '';
+    if (Array.isArray(path)) path = path[0];
+    if (typeof path === 'object' && path !== null) {
+      path = path.url || path.src || path.imagePath || '';
+    }
+    let s = String(path || '').trim();
+    if (!s || s === 'null' || s === 'undefined' || s === '[object Object]') return '';
     if (s.startsWith('http://') || s.startsWith('https://') || s.startsWith('blob:') || s.startsWith('data:')) {
       return s;
     }
-    return supabase.storage.from('profiles').getPublicUrl(s).data.publicUrl;
+    s = s.replace(/^\/+/, '');
+    return `https://res.cloudinary.com/${CLOUD_NAME}/image/upload/f_auto,q_auto/${s}`;
+  },
+
+  getProfileMainImage(p) {
+    if (!p) return '';
+    if (p.imagePath && typeof p.imagePath === 'string' && p.imagePath.trim() && p.imagePath.trim() !== 'null') {
+      const resolved = this.resolveImgUrl(p.imagePath);
+      if (resolved) return resolved;
+    }
+    const gal = this.parseGallery(p.galleryPaths || p.photos || p.images || p.gallery || []);
+    if (gal.length > 0) {
+      const resolved = this.resolveImgUrl(gal[0]);
+      if (resolved) return resolved;
+    }
+    return this.resolveImgUrl(p.photo || p.avatar || '');
   },
 
   generateCleanSlug(text) {
@@ -2530,7 +2565,7 @@ const Controller = {
             .sort((a, b) => (b.likes || 0) - (a.likes || 0))
             .slice(0, 5)
             .map((p, idx) => {
-              const imgSrc = Utils.resolveImgUrl(p.imagePath) || Utils.PLACEHOLDER_IMG;
+              const imgSrc = Utils.getProfileMainImage(p) || Utils.PLACEHOLDER_IMG;
               return `
                 <div class="profile-card-clickable cursor-pointer bg-[#F8F5FF] border border-[#E8DDFF] rounded-2xl p-3 flex flex-col items-center text-center group hover:border-[#6A3DFF] transition subtle-pop" data-id="${Utils.escapeHtml(p.id)}">
                   <div class="relative w-16 h-16 rounded-full overflow-hidden mb-2 border-2 border-[#9D6BFF]">
@@ -2761,7 +2796,7 @@ const Controller = {
   },
 
   getProfileCardHTML(p, knownProvName = null) {
-    const imgUrl = Utils.resolveImgUrl(p.imagePath) || Utils.PLACEHOLDER_IMG;
+    const imgUrl = Utils.getProfileMainImage(p) || Utils.PLACEHOLDER_IMG;
     const provName = knownProvName || AppState.provinces.find(prov => prov.key === p.provinceKey)?.nameThai || p.provinceKey || '-';
 
     return `
@@ -2808,15 +2843,11 @@ const Controller = {
       p = data;
     }
 
-    let initialGallery = [];
-    if (Array.isArray(p.galleryPaths) && p.galleryPaths.length > 0) {
-      initialGallery = p.galleryPaths.map(Utils.resolveImgUrl).filter(Boolean);
-    }
-    if (p.imagePath) {
-      const mainUrl = Utils.resolveImgUrl(p.imagePath);
-      if (mainUrl) {
-        initialGallery = [mainUrl, ...initialGallery.filter(u => u !== mainUrl)];
-      }
+    const rawGalList = Utils.parseGallery(p.galleryPaths || p.photos || p.images || []);
+    let initialGallery = rawGalList.map(u => Utils.resolveImgUrl(u)).filter(Boolean);
+    const mainUrl = Utils.getProfileMainImage(p);
+    if (mainUrl && !initialGallery.includes(mainUrl)) {
+      initialGallery.unshift(mainUrl);
     }
 
     const provinceExists = AppState.provinces.some(prov => prov.key === p.provinceKey);
