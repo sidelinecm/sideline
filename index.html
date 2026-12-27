@@ -3117,7 +3117,56 @@ const Controller = {
                 </div>
               </div>
 
-              <div class="card-surface p-6 text-left">
+              
+              <!-- 🟢 เพิ่มฟิลด์ใหม่: Active, เวลารับงาน, สถานที่, Custom Bio, Custom FAQ -->
+              <div class="card-surface p-6 text-left border-2 border-[#9D6BFF]/30 bg-[#F8F5FF]">
+                <h3 class="font-extrabold text-[#6A3DFF] mb-4 border-b border-[#E8DDFF] pb-2 flex items-center gap-2">
+                  <i class="fas fa-sliders-h"></i> ตั้งค่าสถานะขั้นสูงและข้อมูลเฉพาะตัว (Dynamic Profile)
+                </h3>
+                <div class="space-y-4">
+                  <label class="flex items-center gap-3 p-3 bg-emerald-50 border border-emerald-200 rounded-xl cursor-pointer hover:border-emerald-400 transition">
+                    <input type="checkbox" id="isActive" class="h-5 w-5 rounded">
+                    <span class="font-bold text-emerald-700 text-sm">🟢 เปิดแสดงผลบนหน้าเว็บ (Active)</span>
+                  </label>
+                  
+                  <div>
+                    <label class="label-style" for="work_hours">⏰ เวลารับงาน</label>
+                    <input type="text" id="work_hours" class="form-input-high" placeholder="เช่น 11:00 – 02:00 น.">
+                    <div class="flex flex-wrap gap-1.5 pt-1">
+                      <button type="button" class="work-hour-chip text-[10px] px-2.5 py-1 rounded-full bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF] font-bold" data-hour="11:00 – 02:00 น.">11:00 – 02:00 น.</button>
+                      <button type="button" class="work-hour-chip text-[10px] px-2.5 py-1 rounded-full bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF] font-bold" data-hour="12:00 – 00:00 น.">12:00 – 00:00 น.</button>
+                      <button type="button" class="work-hour-chip text-[10px] px-2.5 py-1 rounded-full bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF] font-bold" data-hour="24 ชม.">24 ชม.</button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label class="label-style" for="room_type">📍 รูปแบบสถานที่</label>
+                    <select id="room_type" class="form-input-high">
+                      <option value="">-- ไม่ระบุ (ให้สอบถามหน้างาน) --</option>
+                      <option value="incall">🏠 มีห้องพักส่วนตัว (incall)</option>
+                      <option value="outcall">🚕 เดินทางไปหาตามโรงแรม (outcall)</option>
+                      <option value="both">✨ มีห้องส่วนตัว / เดินทางได้ (both)</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label class="label-style" for="custom_bio">✍️ ข้อความแนะนำตัวเฉพาะคน (Custom Bio)</label>
+                    <textarea id="custom_bio" rows="2" class="form-input-high" placeholder="ปล่อยว่างไว้ได้ ระบบจะสร้างข้อความให้อัตโนมัติ"></textarea>
+                  </div>
+
+                  <div>
+                    <div class="flex items-center justify-between mb-2">
+                      <label class="label-style mb-0">❓ คำถาม FAQ เฉพาะคน</label>
+                      <button type="button" id="add-custom-faq-btn" class="text-[11px] font-bold px-3 py-1 rounded-full bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF]">
+                        + เพิ่มคำถาม FAQ
+                      </button>
+                    </div>
+                    <div id="custom-faqs-builder" class="space-y-2.5"></div>
+                  </div>
+                </div>
+              </div>
+              
+<div class="card-surface p-6 text-left">
                 <h3 class="font-extrabold text-[#1F1733] mb-4 border-b border-[#E8DDFF] pb-2">รายละเอียดและสไตล์</h3>
                 <div class="space-y-4">
                   <div>
@@ -3696,6 +3745,18 @@ const Controller = {
     const nameVal = fv('name');
 
     return {
+      active: form.querySelector('#isActive') ? form.querySelector('#isActive').checked : true,
+      work_hours: form.querySelector('#work_hours')?.value?.trim() || null,
+      room_type: form.querySelector('#room_type')?.value?.trim() || null,
+      custom_bio: form.querySelector('#custom_bio')?.value?.trim() || null,
+      custom_faqs: (() => {
+        const rows = Array.from(form.querySelectorAll('.custom-faq-row'));
+        const faqs = rows.map(r => ({
+          q: r.querySelector('.faq-q-input')?.value?.trim() || '',
+          a: r.querySelector('.faq-a-input')?.value?.trim() || ''
+        })).filter(it => it.q && it.a);
+        return faqs.length > 0 ? faqs : null;
+      })(),
       name: nameVal,
       age: parseInt(fv('age'), 10) || null,
       height: fv('height') || null,
