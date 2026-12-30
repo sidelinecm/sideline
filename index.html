@@ -736,35 +736,50 @@
               </a>
             </li>
             <li>
-              <button class="nav-button w-full flex items-center text-left py-2.5 px-4 text-xs" data-view="dashboard-container">
-                <i class="fas fa-chart-pie w-5 mr-3 text-center text-[#6A3DFF]"></i>แดชบอร์ดภาพรวม
+              <button class="nav-button w-full flex items-center gap-2 text-left py-2.5 px-4 text-xs" data-view="dashboard-container">
+                <i class="fas fa-chart-pie w-5 text-center text-[#6A3DFF] flex-shrink-0"></i>
+                <span class="nav-label truncate">แดชบอร์ดภาพรวม</span>
+                <span id="sidebar-dashboard-badge" class="hidden ml-auto text-[10px] bg-rose-500 text-white px-2 py-0.5 rounded-full font-black flex-shrink-0">0</span>
               </button>
             </li>
             <li>
-              <button class="nav-button w-full flex items-center text-left py-2.5 px-4 text-xs" data-view="profiles-list-container">
-                <i class="fas fa-users w-5 mr-3 text-center text-[#6A3DFF]"></i>โปรไฟล์ทั้งหมด
+              <button class="nav-button w-full flex items-center gap-2 text-left py-2.5 px-4 text-xs" data-view="profiles-list-container">
+                <i class="fas fa-users w-5 text-center text-[#6A3DFF] flex-shrink-0"></i>
+                <span class="nav-label truncate">โปรไฟล์ทั้งหมด</span>
+                <span class="ml-auto flex items-center gap-1 flex-shrink-0">
+                  <span id="sidebar-profiles-issue-badge" class="hidden text-[10px] bg-amber-100 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded-full font-black" title="โปรไฟล์ที่มีปัญหาข้อมูล">!0</span>
+                  <span id="sidebar-profiles-badge" class="hidden text-[10px] bg-[#F3EDFF] text-[#6A3DFF] border border-[#D8C8FF] px-2 py-0.5 rounded-full font-black">0</span>
+                </span>
               </button>
             </li>
             <li>
-              <button class="nav-button w-full flex items-center text-left py-2.5 px-4 text-xs" data-action="add" data-view="profile-form-container">
-                <i class="fas fa-user-plus w-5 mr-3 text-center text-[#6A3DFF]"></i>เพิ่มโปรไฟล์ใหม่
+              <button class="nav-button w-full flex items-center gap-2 text-left py-2.5 px-4 text-xs" data-action="add" data-view="profile-form-container">
+                <i class="fas fa-user-plus w-5 text-center text-[#6A3DFF] flex-shrink-0"></i>
+                <span class="nav-label truncate">เพิ่มโปรไฟล์ใหม่</span>
               </button>
             </li>
             <li>
-              <button class="nav-button w-full flex items-center text-left py-2.5 px-4 text-xs" data-view="provinces-management-container">
-                <i class="fas fa-map-marked-alt w-5 mr-3 text-center text-[#6A3DFF]"></i>จัดการจังหวัด
+              <button class="nav-button w-full flex items-center gap-2 text-left py-2.5 px-4 text-xs" data-view="provinces-management-container">
+                <i class="fas fa-map-marked-alt w-5 text-center text-[#6A3DFF] flex-shrink-0"></i>
+                <span class="nav-label truncate">จัดการจังหวัด</span>
+                <span class="ml-auto flex items-center gap-1 flex-shrink-0">
+                  <span id="sidebar-provinces-warn-badge" class="hidden text-[10px] bg-amber-100 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded-full font-black" title="โปรไฟล์ที่จังหวัดไม่ตรงกับรายการ">!0</span>
+                  <span id="sidebar-provinces-badge" class="hidden text-[10px] bg-[#F3EDFF] text-[#6A3DFF] border border-[#D8C8FF] px-2 py-0.5 rounded-full font-black">0</span>
+                </span>
               </button>
             </li>
             <li>
-              <button class="nav-button w-full flex items-center text-left py-2.5 px-4 text-xs" data-view="reviews-management-container">
-                <i class="fas fa-star w-5 mr-3 text-center text-amber-500"></i>
-                <span>ตรวจสอบรีวิว</span>
-                <span id="sidebar-pending-reviews-badge" class="hidden ml-auto text-[10px] bg-rose-500 text-white px-2 py-0.5 rounded-full font-black">0</span>
+              <button class="nav-button w-full flex items-center gap-2 text-left py-2.5 px-4 text-xs" data-view="reviews-management-container">
+                <i class="fas fa-star w-5 text-center text-amber-500 flex-shrink-0"></i>
+                <span class="nav-label truncate">ตรวจสอบรีวิว</span>
+                <span id="sidebar-pending-reviews-badge" class="hidden ml-auto text-[10px] bg-rose-500 text-white px-2 py-0.5 rounded-full font-black flex-shrink-0">0</span>
               </button>
             </li>
             <li>
-              <button class="nav-button w-full flex items-center text-left py-2.5 px-4 text-xs" data-view="settings-container">
-                <i class="fab fa-line w-5 mr-3 text-center text-emerald-600"></i>ตั้งค่า LINE แอดมิน
+              <button class="nav-button w-full flex items-center gap-2 text-left py-2.5 px-4 text-xs" data-view="settings-container">
+                <i class="fab fa-line w-5 text-center text-emerald-600 flex-shrink-0"></i>
+                <span class="nav-label truncate">ตั้งค่า LINE แอดมิน</span>
+                <span id="sidebar-settings-badge" class="hidden ml-auto text-[10px] px-2 py-0.5 rounded-full font-black flex-shrink-0"></span>
               </button>
             </li>
           </ul>
@@ -779,6 +794,18 @@
               </a>
             </li>
           </ul>
+
+          <div id="sidebar-live-summary" class="mt-5 p-3 rounded-xl bg-gradient-to-br from-[#F8F5FF] to-[#FDF2F8] border border-[#E8DDFF] text-[11px] space-y-1.5">
+            <div class="flex items-center justify-between border-b border-[#E8DDFF] pb-1.5 mb-1">
+              <span class="font-extrabold text-[#6A3DFF] flex items-center gap-1.5">
+                <i class="fas fa-bell text-[10px]"></i> สรุปด่วนหลังบ้าน
+              </span>
+              <span id="sidebar-summary-updated" class="text-[9px] text-[#685E7E] font-bold">กำลังโหลด...</span>
+            </div>
+            <div id="sidebar-summary-body" class="space-y-1 text-[#4B4263] font-bold">
+              <p class="text-[10px] text-[#685E7E]">กำลังดึงข้อมูลล่าสุด...</p>
+            </div>
+          </div>
 
           <div onclick="showSystemStatusModal()" class="mt-6 p-3 rounded-xl bg-[#F8F5FF] border border-[#E8DDFF] hover:border-[#9D6BFF] cursor-pointer transition-all duration-300 select-none active:scale-95 shadow-sm">
             <div class="flex items-center justify-between">
@@ -807,12 +834,18 @@
       <header class="lg:pl-64 sticky top-0 z-30" id="header">
         <div class="p-4 flex justify-between items-center max-w-7xl mx-auto">
           <div class="flex items-center gap-3">
-            <button class="lg:hidden text-lg w-10 h-10 flex items-center justify-center rounded-xl bg-[#F8F5FF] border border-[#E8DDFF] text-[#1F1733] hover:bg-[#F3EDFF] active:scale-95 transition" id="menu-toggle" aria-label="เปิดเมนู">
+            <button class="lg:hidden relative text-lg w-10 h-10 flex items-center justify-center rounded-xl bg-[#F8F5FF] border border-[#E8DDFF] text-[#1F1733] hover:bg-[#F3EDFF] active:scale-95 transition" id="menu-toggle" aria-label="เปิดเมนู">
               <i class="fas fa-bars"></i>
+              <span id="mobile-menu-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center border-2 border-white shadow">0</span>
             </button>
             <span class="font-extrabold text-[#1F1733] text-base sm:text-lg" id="header-title">first.fx</span>
           </div>
           <div class="flex items-center gap-2">
+            <button type="button" id="header-alert-btn" onclick="showAdminAlertsModal()" class="relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold bg-white text-[#1F1733] border border-[#E8DDFF] hover:bg-[#F3EDFF] active:scale-95 transition shadow-sm" title="ดูแจ้งเตือนทั้งหมด">
+              <i class="fas fa-bell text-[#6A3DFF]"></i>
+              <span class="hidden sm:inline">แจ้งเตือน</span>
+              <span id="header-alert-badge" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center">0</span>
+            </button>
             <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF]">
               <i class="fas fa-shield-check text-emerald-500"></i> ระบบเชื่อมต่อปลอดภัย
             </span>
@@ -1231,6 +1264,35 @@ const AppState = {
   provinces: [],
   allProfiles: [],
   stats: {},
+  badges: {
+    reviewsPending: null,
+    reviewsApproved: 0,
+    reviewsRejected: 0,
+    reviewsTotal: 0,
+    reviewsVerified: 0,
+    lineConfigured: null,
+    gpsLogsTotal: null,
+    profilesTotal: 0,
+    profilesWorking: 0,
+    profilesAskQueue: 0,
+    profilesResting: 0,
+    profilesFeatured: 0,
+    profilesVerified: 0,
+    profilesHidden: 0,
+    profilesNoImage: 0,
+    profilesNoLine: 0,
+    profilesNoLocation: 0,
+    orphanProfiles: 0,
+    provincesTotal: 0,
+    emptyProvinces: 0,
+    urgentCount: 0,
+    updatedAt: null
+  },
+  _badgesInitialized: false,
+  _badgeChannel: null,
+  _badgeInterval: null,
+  _badgeDebounce: null,
+  _visHandlerAttached: false,
   currentView: 'dashboard-container',
   isInitialized: false,
   securityVerified: false,
@@ -2169,6 +2231,7 @@ const Controller = {
     AppState.isInitialized = false;
     AppState.currentUser = null;
     AppState.securityVerified = false;
+    Controller.stopBadgeWatcher?.();
 
     const screen = document.getElementById('music-security-screen');
     if (screen) screen.classList.remove('msv-show');
@@ -2201,6 +2264,8 @@ const Controller = {
     try {
       Controller.setupEventListeners();
       await Controller.fetchData(true);
+      await Controller.refreshAllBadges(false);
+      Controller.startBadgeWatcher();
       Controller.renderView('dashboard-container');
       UI.showToast('ยินดีต้อนรับเข้าสู่ระบบจัดการ First Model Hub!', 'success');
     } catch (err) {
@@ -2323,6 +2388,7 @@ const Controller = {
       UI.toggleButtonLoading(DOM.refreshButton, true, 'กำลังรีเฟรช...');
       try {
         await Controller.fetchData(true);
+        await Controller.refreshAllBadges(false);
         Controller.renderView(AppState.currentView, AppState.currentParams);
         UI.showToast('อัปเดตข้อมูลล่าสุดเรียบร้อยแล้ว', 'success', 2000);
       } catch (err) {
@@ -2422,6 +2488,7 @@ const Controller = {
     AppState.stats.featured = AppState.allProfiles.filter(p => p.isfeatured).length;
     AppState.stats.provinces = AppState.provinces.length;
     AppState.stats.totalLikes = AppState.allProfiles.reduce((acc, p) => acc + (Number(p.likes) || 0), 0);
+    Controller.refreshLocalBadgeCounts();
   },
 
   renderView(viewId, params = {}) {
@@ -2439,7 +2506,8 @@ const Controller = {
     } else {
       const activeNav = document.querySelector(`.nav-button[data-view="${viewId}"]`);
       if (activeNav) {
-        const titleText = activeNav.textContent.trim();
+        const labelEl = activeNav.querySelector('.nav-label');
+        const titleText = (labelEl ? labelEl.textContent : activeNav.textContent).trim();
         DOM.headerTitle.textContent = titleText;
         DOM.viewTitle.textContent = titleText;
       }
@@ -2497,6 +2565,386 @@ const Controller = {
     return { uploadsLast7Days: { labels, values }, profilesByProvince };
   },
   
+  refreshLocalBadgeCounts() {
+    const profiles = AppState.allProfiles || [];
+    const provinces = AppState.provinces || [];
+    const provKeys = new Set(provinces.map(p => p.key));
+    const usedProvCounts = new Map();
+
+    let working = 0, askQueue = 0, resting = 0, featured = 0, verified = 0, hidden = 0;
+    let noImage = 0, noLine = 0, noLocation = 0, orphans = 0;
+
+    for (const p of profiles) {
+      if (p.availability === 'รับงาน' || p.availability === 'ว่าง') working++;
+      else if (p.availability === 'พัก') resting++;
+      else askQueue++;
+
+      if (p.isfeatured) featured++;
+      if (p.verified) verified++;
+      if (p.active === false) hidden++;
+
+      if (!Utils.getProfileMainImage(p)) noImage++;
+      if (!(p.lineId && String(p.lineId).trim())) noLine++;
+      if (!(p.location && String(p.location).trim())) noLocation++;
+
+      if (p.provinceKey && provKeys.has(p.provinceKey)) {
+        usedProvCounts.set(p.provinceKey, (usedProvCounts.get(p.provinceKey) || 0) + 1);
+      } else {
+        orphans++;
+      }
+    }
+
+    const emptyProvinces = provinces.filter(pr => !usedProvCounts.get(pr.key)).length;
+    const b = AppState.badges;
+
+    b.profilesTotal = profiles.length;
+    b.profilesWorking = working;
+    b.profilesAskQueue = askQueue;
+    b.profilesResting = resting;
+    b.profilesFeatured = featured;
+    b.profilesVerified = verified;
+    b.profilesHidden = hidden;
+    b.profilesNoImage = noImage;
+    b.profilesNoLine = noLine;
+    b.profilesNoLocation = noLocation;
+    b.orphanProfiles = orphans;
+    b.provincesTotal = provinces.length;
+    b.emptyProvinces = emptyProvinces;
+
+    const lineMissing = b.lineConfigured === false ? 1 : 0;
+    const pendingRev = Number(b.reviewsPending) || 0;
+    b.urgentCount = pendingRev + lineMissing + orphans + noImage;
+
+    Controller.renderBadgeUI();
+  },
+
+  async refreshPendingReviewsBadge(notifyOnIncrease = false) {
+    return Controller.refreshAllBadges(notifyOnIncrease);
+  },
+
+  async refreshAllBadges(notifyOnIncrease = false) {
+    if (!AppState.currentUser) return;
+    const prevPending = AppState.badges.reviewsPending;
+
+    try {
+      const [pendingRes, approvedRes, rejectedRes, allRevRes, verifiedRevRes, lineRes, gpsRes] = await Promise.all([
+        supabase.from('profile_reviews').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+        supabase.from('profile_reviews').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
+        supabase.from('profile_reviews').select('id', { count: 'exact', head: true }).eq('status', 'rejected'),
+        supabase.from('profile_reviews').select('id', { count: 'exact', head: true }),
+        supabase.from('profile_reviews').select('id', { count: 'exact', head: true }).eq('is_verified_booking', true),
+        supabase.from('site_settings').select('value').eq('key', 'admin_line_url').maybeSingle(),
+        supabase.from('admin_gps_logs').select('id', { count: 'exact', head: true })
+      ]);
+
+      const b = AppState.badges;
+      if (!pendingRes.error) b.reviewsPending = pendingRes.count ?? 0;
+      if (!approvedRes.error) b.reviewsApproved = approvedRes.count ?? 0;
+      if (!rejectedRes.error) b.reviewsRejected = rejectedRes.count ?? 0;
+      if (!allRevRes.error) b.reviewsTotal = allRevRes.count ?? 0;
+      if (!verifiedRevRes.error) b.reviewsVerified = verifiedRevRes.count ?? 0;
+      if (!lineRes.error) b.lineConfigured = Boolean(lineRes.data?.value && String(lineRes.data.value).trim());
+      if (!gpsRes.error) b.gpsLogsTotal = gpsRes.count ?? 0;
+      b.updatedAt = new Date();
+
+      if (
+        notifyOnIncrease &&
+        AppState._badgesInitialized &&
+        typeof prevPending === 'number' &&
+        typeof b.reviewsPending === 'number' &&
+        b.reviewsPending > prevPending
+      ) {
+        const diff = b.reviewsPending - prevPending;
+        AdminSoundEffects.playPop();
+        UI.showToast(`มีรีวิวใหม่รอตรวจสอบเพิ่ม ${diff} รายการ (รวมรอตรวจ ${b.reviewsPending})`, 'info', 4500);
+      }
+      AppState._badgesInitialized = true;
+    } catch (err) {
+      console.warn('refreshAllBadges error:', err);
+    }
+
+    Controller.refreshLocalBadgeCounts();
+    if (AppState.currentView === 'dashboard-container') {
+      Controller.updateDashboardActionCenter();
+    }
+  },
+
+  renderBadgeUI() {
+    const b = AppState.badges;
+    const setPill = (id, show, text, cls, title = '') => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.toggle('hidden', !show);
+      if (show) {
+        el.textContent = text;
+        if (cls) el.className = cls;
+        if (title) el.title = title;
+      }
+    };
+
+    const pending = Number(b.reviewsPending) || 0;
+    const hasRevData = b.reviewsPending !== null;
+
+    if (hasRevData && pending > 0) {
+      setPill(
+        'sidebar-pending-reviews-badge',
+        true,
+        `รอ ${pending}`,
+        'ml-auto text-[10px] bg-rose-500 text-white px-2 py-0.5 rounded-full font-black flex-shrink-0 animate-pulse',
+        `รอตรวจ ${pending} | อนุมัติแล้ว ${b.reviewsApproved} | ซ่อน ${b.reviewsRejected} | นัดพบจริง ${b.reviewsVerified}`
+      );
+    } else if (hasRevData) {
+      setPill(
+        'sidebar-pending-reviews-badge',
+        true,
+        `✓ ${b.reviewsApproved}`,
+        'ml-auto text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full font-black flex-shrink-0',
+        `ไม่มีรีวิวค้าง | อนุมัติแล้ว ${b.reviewsApproved} | ซ่อน ${b.reviewsRejected}`
+      );
+    }
+
+    setPill(
+      'sidebar-profiles-badge',
+      true,
+      String(b.profilesTotal),
+      'text-[10px] bg-[#F3EDFF] text-[#6A3DFF] border border-[#D8C8FF] px-2 py-0.5 rounded-full font-black',
+      `ทั้งหมด ${b.profilesTotal} | รับงาน/ว่าง ${b.profilesWorking} | แนะนำ ${b.profilesFeatured} | ตรงปก ${b.profilesVerified} | พัก ${b.profilesResting}`
+    );
+    const profIssues = b.profilesNoImage + b.profilesNoLine;
+    setPill(
+      'sidebar-profiles-issue-badge',
+      profIssues > 0,
+      `!${profIssues}`,
+      'text-[10px] bg-amber-100 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded-full font-black',
+      `ไม่มีรูป ${b.profilesNoImage} | ไม่มี LINE ${b.profilesNoLine}`
+    );
+
+    setPill(
+      'sidebar-provinces-badge',
+      true,
+      String(b.provincesTotal),
+      'text-[10px] bg-[#F3EDFF] text-[#6A3DFF] border border-[#D8C8FF] px-2 py-0.5 rounded-full font-black',
+      `จังหวัดใช้งาน ${b.provincesTotal} | ไม่มีโปรไฟล์ ${b.emptyProvinces}`
+    );
+    setPill(
+      'sidebar-provinces-warn-badge',
+      b.orphanProfiles > 0,
+      `!${b.orphanProfiles}`,
+      'text-[10px] bg-amber-100 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded-full font-black',
+      `พบ ${b.orphanProfiles} โปรไฟล์ที่จังหวัดไม่ตรงรายการ`
+    );
+
+    if (b.lineConfigured === true) {
+      setPill(
+        'sidebar-settings-badge',
+        true,
+        '✓ ตั้งแล้ว',
+        'ml-auto text-[9px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full font-black flex-shrink-0'
+      );
+    } else if (b.lineConfigured === false) {
+      setPill(
+        'sidebar-settings-badge',
+        true,
+        '! ยังไม่ตั้ง',
+        'ml-auto text-[9px] bg-amber-100 text-amber-800 border border-amber-300 px-2 py-0.5 rounded-full font-black flex-shrink-0 animate-pulse'
+      );
+    }
+
+    const urgent = b.urgentCount || 0;
+    const urgentText = urgent > 99 ? '99+' : String(urgent);
+    setPill('sidebar-dashboard-badge', urgent > 0, urgentText, 'ml-auto text-[10px] bg-rose-500 text-white px-2 py-0.5 rounded-full font-black flex-shrink-0');
+    setPill('mobile-menu-badge', urgent > 0, urgentText, 'absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center border-2 border-white shadow');
+    setPill('header-alert-badge', urgent > 0, urgentText, 'min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center');
+
+    document.title = pending > 0
+      ? `(${pending}) first.fx✨ | Admin Control Panel`
+      : 'first.fx✨ | Admin Control Panel';
+
+    const revMap = {
+      pending: b.reviewsPending,
+      approved: b.reviewsApproved,
+      rejected: b.reviewsRejected,
+      all: b.reviewsTotal
+    };
+    document.querySelectorAll('.rev-tab-count').forEach(el => {
+      const val = revMap[el.dataset.countFor];
+      el.textContent = (val !== null && val !== undefined && hasRevData) ? `(${val})` : '';
+    });
+
+    const timeEl = document.getElementById('sidebar-summary-updated');
+    if (timeEl && b.updatedAt) {
+      timeEl.textContent = `${b.updatedAt.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.`;
+    }
+    const bodyEl = document.getElementById('sidebar-summary-body');
+    if (bodyEl) {
+      bodyEl.innerHTML = `
+        <button type="button" onclick="jumpToAdminView('reviews-management-container')" class="w-full flex items-center justify-between px-2 py-1 rounded-lg hover:bg-white/80 transition text-left">
+          <span><i class="fas fa-star text-amber-500 w-4"></i> รีวิวรอตรวจ</span>
+          <span class="font-black ${pending > 0 ? 'text-rose-600' : 'text-emerald-600'}">${hasRevData ? `${pending} / ทั้งหมด ${b.reviewsTotal}` : '-'}</span>
+        </button>
+        <button type="button" onclick="jumpToAdminView('profiles-list-container', { availability: 'รับงาน' })" class="w-full flex items-center justify-between px-2 py-1 rounded-lg hover:bg-white/80 transition text-left">
+          <span><i class="fas fa-circle text-emerald-500 text-[8px] w-4"></i> รับงาน / ว่าง</span>
+          <span class="font-black text-[#1F1733]">${b.profilesWorking} <span class="text-[#685E7E] font-bold">/ ${b.profilesTotal}</span></span>
+        </button>
+        <button type="button" onclick="jumpToAdminView('profiles-list-container', { availability: 'พัก' })" class="w-full flex items-center justify-between px-2 py-1 rounded-lg hover:bg-white/80 transition text-left">
+          <span><i class="fas fa-pause-circle text-amber-500 w-4"></i> พัก / ปิดแสดง</span>
+          <span class="font-black text-[#1F1733]">${b.profilesResting} <span class="text-[#685E7E] font-bold">/ ปิด ${b.profilesHidden}</span></span>
+        </button>
+        <button type="button" onclick="jumpToAdminView('provinces-management-container')" class="w-full flex items-center justify-between px-2 py-1 rounded-lg hover:bg-white/80 transition text-left">
+          <span><i class="fas fa-map-pin text-[#6A3DFF] w-4"></i> จังหวัดใช้งาน</span>
+          <span class="font-black text-[#1F1733]">${b.provincesTotal} <span class="text-[#685E7E] font-bold">(ว่าง ${b.emptyProvinces})</span></span>
+        </button>
+        ${b.gpsLogsTotal !== null ? `
+          <div class="w-full flex items-center justify-between px-2 py-1 text-[#685E7E]">
+            <span><i class="fas fa-history text-[#9D6BFF] w-4"></i> บันทึก GPS Log</span>
+            <span class="font-black text-[#1F1733]">${b.gpsLogsTotal.toLocaleString()}</span>
+          </div>
+        ` : ''}
+      `;
+    }
+  },
+
+  updateDashboardActionCenter() {
+    const slot = document.getElementById('dashboard-action-center');
+    if (!slot) return;
+    const b = AppState.badges;
+    const pending = Number(b.reviewsPending) || 0;
+    const incompleteProfiles = AppState.allProfiles
+      .map(p => {
+        const missing = [];
+        if (!Utils.getProfileMainImage(p)) missing.push('ไม่มีรูป');
+        if (!(p.lineId && String(p.lineId).trim())) missing.push('ไม่มี LINE');
+        if (!(p.location && String(p.location).trim())) missing.push('ไม่มีพิกัดย่อย');
+        if (p.provinceKey && !AppState.provinces.some(pr => pr.key === p.provinceKey)) missing.push('จังหวัดไม่ตรงรายการ');
+        return missing.length > 0 ? { p, missing } : null;
+      })
+      .filter(Boolean);
+
+    const card = (onClick, tone, icon, title, value, sub) => `
+      <button type="button" onclick="${onClick}" class="text-left p-3.5 rounded-2xl border transition hover:-translate-y-0.5 hover:shadow-md ${tone}">
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-[11px] font-bold opacity-85">${title}</span>
+          <i class="fas ${icon} text-sm opacity-90"></i>
+        </div>
+        <div class="text-2xl font-black leading-tight">${value}</div>
+        <div class="text-[10px] font-bold opacity-80 mt-0.5 truncate">${sub}</div>
+      </button>
+    `;
+
+    slot.innerHTML = `
+      <div class="card-surface p-5 animate-slide-up">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h4 class="text-base sm:text-lg font-extrabold text-[#1F1733] flex items-center gap-2">
+            <i class="fas fa-bell text-[#E8479F]"></i> ศูนย์แจ้งเตือน &amp; สรุปงานที่ต้องตรวจสอบ
+          </h4>
+          <span class="text-[11px] font-bold text-[#685E7E]">กดที่การ์ดเพื่อเปิดหน้าจัดการได้ทันที</span>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+          ${card(
+            "jumpToAdminView('reviews-management-container')",
+            pending > 0 ? 'bg-rose-50 border-rose-300 text-rose-700' : 'bg-emerald-50 border-emerald-200 text-emerald-700',
+            pending > 0 ? 'fa-hourglass-half' : 'fa-check-circle',
+            'รีวิวรอตรวจสอบ',
+            b.reviewsPending === null ? '...' : pending,
+            `อนุมัติแล้ว ${b.reviewsApproved} • ซ่อน ${b.reviewsRejected}`
+          )}
+          ${card(
+            "jumpToAdminView('profiles-list-container', { availability: 'รับงาน' })",
+            'bg-[#F8F5FF] border-[#E8DDFF] text-[#6A3DFF]',
+            'fa-user-check',
+            'รับงาน / ว่าง',
+            b.profilesWorking,
+            `สอบถามคิว ${b.profilesAskQueue} • พัก ${b.profilesResting}`
+          )}
+          ${card(
+            "jumpToAdminView('profiles-list-container')",
+            (b.profilesNoImage + b.orphanProfiles) > 0 ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-emerald-50 border-emerald-200 text-emerald-700',
+            'fa-exclamation-triangle',
+            'โปรไฟล์ข้อมูลไม่ครบ',
+            incompleteProfiles.length,
+            `ไม่มีรูป ${b.profilesNoImage} • ไม่มี LINE ${b.profilesNoLine}`
+          )}
+          ${card(
+            "jumpToAdminView('settings-container')",
+            b.lineConfigured === false ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-emerald-50 border-emerald-200 text-emerald-700',
+            'fa-brands fa-line',
+            'LINE แอดมินหน้าเว็บ',
+            b.lineConfigured === null ? '...' : (b.lineConfigured ? 'พร้อมใช้งาน' : 'ยังไม่ตั้งค่า'),
+            `ตรงปก ${b.profilesVerified} • ปิดแสดงผล ${b.profilesHidden}`
+          )}
+        </div>
+
+        ${incompleteProfiles.length > 0 ? `
+          <div class="mt-4 pt-3 border-t border-[#E8DDFF]">
+            <p class="text-xs font-extrabold text-[#4B4263] mb-2">รายการโปรไฟล์ที่ควรเข้าไปเติมข้อมูล (${incompleteProfiles.length} รายการ):</p>
+            <div class="flex flex-wrap gap-2">
+              ${incompleteProfiles.slice(0, 10).map(({ p, missing }) => `
+                <button type="button" class="edit-profile-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition" data-id="${Utils.escapeHtml(p.id)}">
+                  <span>น้อง${Utils.escapeHtml(p.name || 'ไม่ระบุ')}</span>
+                  <span class="text-[10px] text-rose-600">(${Utils.escapeHtml(missing.join(', '))})</span>
+                  <i class="fas fa-pen text-[9px]"></i>
+                </button>
+              `).join('')}
+              ${incompleteProfiles.length > 10 ? `<span class="text-[11px] font-bold text-[#685E7E] self-center">...และอีก ${incompleteProfiles.length - 10} รายการ</span>` : ''}
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  },
+
+  startBadgeWatcher() {
+    Controller.stopBadgeWatcher();
+
+    const scheduleRefresh = () => {
+      clearTimeout(AppState._badgeDebounce);
+      AppState._badgeDebounce = setTimeout(() => {
+        Controller.refreshAllBadges(true);
+      }, 800);
+    };
+
+    try {
+      AppState._badgeChannel = supabase
+        .channel('admin-live-badges')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'profile_reviews' }, scheduleRefresh)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, scheduleRefresh)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'provinces' }, scheduleRefresh)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'site_settings' }, scheduleRefresh)
+        .subscribe();
+    } catch (err) {
+      console.warn('Realtime badge channel skipped:', err);
+    }
+
+    AppState._badgeInterval = setInterval(() => {
+      if (!document.hidden && AppState.currentUser) {
+        Controller.refreshAllBadges(true);
+      }
+    }, 60000);
+
+    if (!AppState._visHandlerAttached) {
+      AppState._visHandlerAttached = true;
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && AppState.currentUser) {
+          Controller.refreshAllBadges(true);
+        }
+      });
+    }
+  },
+
+  stopBadgeWatcher() {
+    clearTimeout(AppState._badgeDebounce);
+    if (AppState._badgeInterval) {
+      clearInterval(AppState._badgeInterval);
+      AppState._badgeInterval = null;
+    }
+    if (AppState._badgeChannel) {
+      try { supabase.removeChannel(AppState._badgeChannel); } catch (_) {}
+      AppState._badgeChannel = null;
+    }
+    AppState._badgesInitialized = false;
+  },
+
   async renderReviewsManagementContainer() {
     DOM.viewContent.innerHTML = `
       <div class="space-y-6 animate-slide-up">
@@ -2530,10 +2978,10 @@ const Controller = {
         <div class="card-surface p-5">
           <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E8DDFF]">
             <div class="flex flex-wrap gap-2">
-              <button type="button" class="rev-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-gradient-to-r from-[#6A3DFF] to-[#E8479F] text-white shadow" data-status="pending">⏳ รออนุมัติ</button>
-              <button type="button" class="rev-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF]" data-status="approved">✅ อนุมัติแล้ว</button>
-              <button type="button" class="rev-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF]" data-status="rejected">❌ ปฏิเสธ/ซ่อน</button>
-              <button type="button" class="rev-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF]" data-status="all">📋 ทั้งหมด</button>
+              <button type="button" class="rev-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-gradient-to-r from-[#6A3DFF] to-[#E8479F] text-white shadow" data-status="pending">⏳ รออนุมัติ <span class="rev-tab-count" data-count-for="pending"></span></button>
+              <button type="button" class="rev-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF]" data-status="approved">✅ อนุมัติแล้ว <span class="rev-tab-count" data-count-for="approved"></span></button>
+              <button type="button" class="rev-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF]" data-status="rejected">❌ ปฏิเสธ/ซ่อน <span class="rev-tab-count" data-count-for="rejected"></span></button>
+              <button type="button" class="rev-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF]" data-status="all">📋 ทั้งหมด <span class="rev-tab-count" data-count-for="all"></span></button>
             </div>
             <button type="button" id="btn-bulk-approve-pending" class="hidden px-4 py-2 rounded-full text-xs font-extrabold bg-emerald-600 text-white hover:bg-emerald-700 shadow">✅ อนุมัติทั้งหมดที่รอ</button>
           </div>
@@ -2678,6 +3126,7 @@ const Controller = {
     }));
 
     loadReviews();
+    Controller.renderBadgeUI();
   },
 
   renderDashboardContainer() {
@@ -2695,6 +3144,7 @@ const Controller = {
       : '-';
 
     DOM.viewContent.innerHTML = `
+     <div id="dashboard-action-center" class="mb-6"></div>
      <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-5 animate-slide-up">
   ${statsCards.map(s => `
     <div class="card-surface kpi-card p-3.5 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center gap-2.5 sm:gap-4">
@@ -2805,9 +3255,10 @@ const Controller = {
         });
       }
     });
+    Controller.updateDashboardActionCenter();
   },
 
-  renderProfilesListContainer() {
+  renderProfilesListContainer(params = {}) {
     DOM.viewContent.innerHTML = `
       <div class="space-y-6">
         <div class="card-surface p-5">
@@ -2875,6 +3326,10 @@ const Controller = {
     });
 
     Controller.renderGroupedProfileCards();
+    if (params?.availability) {
+      const sel = document.getElementById('filter-availability');
+      if (sel) { sel.value = params.availability; rerender(); }
+    }
   },
 
   renderGroupedProfileCards() {
@@ -3125,13 +3580,13 @@ const Controller = {
                 </h3>
                 <div class="space-y-4">
                   <label class="flex items-center gap-3 p-3 bg-emerald-50 border border-emerald-200 rounded-xl cursor-pointer hover:border-emerald-400 transition">
-                    <input type="checkbox" id="isActive" class="h-5 w-5 rounded">
+                    <input type="checkbox" id="isActive" class="h-5 w-5 rounded" ${p.active !== false ? 'checked' : ''}>
                     <span class="font-bold text-emerald-700 text-sm">🟢 เปิดแสดงผลบนหน้าเว็บ (Active)</span>
                   </label>
                   
                   <div>
                     <label class="label-style" for="work_hours">⏰ เวลารับงาน</label>
-                    <input type="text" id="work_hours" class="form-input-high" placeholder="เช่น 11:00 – 02:00 น.">
+                    <input type="text" id="work_hours" class="form-input-high" value="${Utils.escapeHtml(p.work_hours || '')}" placeholder="เช่น 11:00 – 02:00 น.">
                     <div class="flex flex-wrap gap-1.5 pt-1">
                       <button type="button" class="work-hour-chip text-[10px] px-2.5 py-1 rounded-full bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF] font-bold" data-hour="11:00 – 02:00 น.">11:00 – 02:00 น.</button>
                       <button type="button" class="work-hour-chip text-[10px] px-2.5 py-1 rounded-full bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF] font-bold" data-hour="12:00 – 00:00 น.">12:00 – 00:00 น.</button>
@@ -3143,15 +3598,15 @@ const Controller = {
                     <label class="label-style" for="room_type">📍 รูปแบบสถานที่</label>
                     <select id="room_type" class="form-input-high">
                       <option value="">-- ไม่ระบุ (ให้สอบถามหน้างาน) --</option>
-                      <option value="incall">🏠 มีห้องพักส่วนตัว (incall)</option>
-                      <option value="outcall">🚕 เดินทางไปหาตามโรงแรม (outcall)</option>
-                      <option value="both">✨ มีห้องส่วนตัว / เดินทางได้ (both)</option>
+                      <option value="incall" ${p.room_type === 'incall' ? 'selected' : ''}>🏠 มีห้องพักส่วนตัว (incall)</option>
+                      <option value="outcall" ${p.room_type === 'outcall' ? 'selected' : ''}>🚕 เดินทางไปหาตามโรงแรม (outcall)</option>
+                      <option value="both" ${p.room_type === 'both' ? 'selected' : ''}>✨ มีห้องส่วนตัว / เดินทางได้ (both)</option>
                     </select>
                   </div>
 
                   <div>
                     <label class="label-style" for="custom_bio">✍️ ข้อความแนะนำตัวเฉพาะคน (Custom Bio)</label>
-                    <textarea id="custom_bio" rows="2" class="form-input-high" placeholder="ปล่อยว่างไว้ได้ ระบบจะสร้างข้อความให้อัตโนมัติ"></textarea>
+                    <textarea id="custom_bio" rows="2" class="form-input-high" placeholder="ปล่อยว่างไว้ได้ ระบบจะสร้างข้อความให้อัตโนมัติ">${Utils.escapeHtml(p.custom_bio || '')}</textarea>
                   </div>
 
                   <div>
@@ -3236,6 +3691,49 @@ const Controller = {
     Controller.initImageUploader(initialGallery);
     Controller.initTagInput(p.styleTags || []);
     Controller.setupSmartFieldAutofill();
+
+    document.querySelectorAll('.work-hour-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        AdminSoundEffects.playPop();
+        const inp = document.getElementById('work_hours');
+        if (inp) inp.value = btn.dataset.hour || '';
+      });
+    });
+
+    const faqBuilder = document.getElementById('custom-faqs-builder');
+    const addFaqBtn = document.getElementById('add-custom-faq-btn');
+    const appendFaqRow = (q = '', a = '') => {
+      if (!faqBuilder) return;
+      const row = document.createElement('div');
+      row.className = 'custom-faq-row p-3 bg-white border border-[#E8DDFF] rounded-xl space-y-2';
+      row.innerHTML = `
+        <div class="flex gap-2">
+          <input type="text" class="faq-q-input form-input-high text-xs" value="${Utils.escapeHtml(q)}" placeholder="คำถาม เช่น รับงานต่างจังหวัดไหม?">
+          <button type="button" class="btn-del-faq px-2.5 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-600 hover:text-white text-xs font-bold transition" title="ลบข้อนี้">
+            <i class="fas fa-trash-alt"></i>
+          </button>
+        </div>
+        <textarea rows="2" class="faq-a-input form-input-high text-xs" placeholder="คำตอบ...">${Utils.escapeHtml(a)}</textarea>
+      `;
+      row.querySelector('.btn-del-faq')?.addEventListener('click', () => {
+        AdminSoundEffects.playCancel();
+        row.remove();
+      });
+      faqBuilder.appendChild(row);
+    };
+    let existingFaqs = [];
+    if (Array.isArray(p.custom_faqs)) existingFaqs = p.custom_faqs;
+    else if (typeof p.custom_faqs === 'string') {
+      try {
+        const parsed = JSON.parse(p.custom_faqs);
+        if (Array.isArray(parsed)) existingFaqs = parsed;
+      } catch (_) {}
+    }
+    existingFaqs.forEach(item => appendFaqRow(item?.q || '', item?.a || ''));
+    addFaqBtn?.addEventListener('click', () => {
+      AdminSoundEffects.playPop();
+      appendFaqRow('', '');
+    });
 
     document.getElementById('profile-form').addEventListener('submit', e => Controller.handleProfileFormSubmit(e));
     document.getElementById('preview-profile-button').addEventListener('click', () => Controller.handlePreviewProfile());
@@ -3636,7 +4134,7 @@ const Controller = {
     const container = document.getElementById('tag-input-component');
     if (!container) return;
     let tags = Array.isArray(initialTags) ? [...initialTags] : [];
-    const suggestedTags = ['น่ารัก', 'เอาใจเก่ง', 'สายฝอ', 'ตัวเล็ก', 'ผิวขาว', 'อวบ', 'คุยสนุก', 'ฟิลแฟน', 'ไม่เร่งรีบ'];
+    const suggestedTags = ['น่ารัก', 'เอาใจเก่ง', 'สายฝอ', 'ตัวเล็ก', 'ผิวขาว', 'อวบ', 'คุยสนุก', 'ฟิวแฟน', 'ไม่เร่งรีบ'];
 
     const render = () => {
       container.innerHTML = `
@@ -4166,6 +4664,7 @@ const Controller = {
 
         AdminSoundEffects.playSuccessBoom();
         UI.showToast('บันทึก URL ไลน์สำเร็จ!', 'success');
+        void Controller.refreshAllBadges(false);
       } catch (err) {
         AdminSoundEffects.playCancel();
         UI.showToast(`บันทึกล้มเหลว: ${err.message}`, 'error', 4000);
@@ -4178,6 +4677,50 @@ const Controller = {
 
 
   
+
+window.jumpToAdminView = function(viewId, params = {}) {
+  DOM.sidebar?.classList.add('-translate-x-full');
+  document.getElementById('sidebar-backdrop')?.classList.add('hidden');
+  const modalRoot = document.getElementById('modal-root');
+  if (modalRoot) modalRoot.innerHTML = '';
+  Controller.renderView(viewId, params);
+};
+
+window.showAdminAlertsModal = function() {
+  const b = AppState.badges;
+  const pending = Number(b.reviewsPending) || 0;
+  UI.showModal({
+    title: '🔔 สรุปแจ้งเตือนหลังบ้านทั้งหมด',
+    message: `
+      <div class="space-y-2 text-xs font-bold text-[#1F1733]">
+        <button type="button" onclick="jumpToAdminView('reviews-management-container')" class="w-full flex items-center justify-between p-3 rounded-xl border ${pending > 0 ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-emerald-50 border-emerald-200 text-emerald-700'}">
+          <span><i class="fas fa-star mr-2"></i>รีวิวรอตรวจสอบ</span>
+          <span class="font-black">${b.reviewsPending === null ? '-' : pending} รายการ (ทั้งหมด ${b.reviewsTotal})</span>
+        </button>
+        <button type="button" onclick="jumpToAdminView('profiles-list-container')" class="w-full flex items-center justify-between p-3 rounded-xl border bg-[#F8F5FF] border-[#E8DDFF] text-[#6A3DFF]">
+          <span><i class="fas fa-users mr-2"></i>โปรไฟล์ทั้งหมด</span>
+          <span class="font-black">${b.profilesTotal} (รับงาน ${b.profilesWorking} / พัก ${b.profilesResting} / ปิด ${b.profilesHidden})</span>
+        </button>
+        <button type="button" onclick="jumpToAdminView('profiles-list-container')" class="w-full flex items-center justify-between p-3 rounded-xl border ${(b.profilesNoImage + b.profilesNoLine) > 0 ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-emerald-50 border-emerald-200 text-emerald-700'}">
+          <span><i class="fas fa-exclamation-circle mr-2"></i>โปรไฟล์ขาดรูป / LINE</span>
+          <span class="font-black">ไม่มีรูป ${b.profilesNoImage} • ไม่มี LINE ${b.profilesNoLine}</span>
+        </button>
+        <button type="button" onclick="jumpToAdminView('provinces-management-container')" class="w-full flex items-center justify-between p-3 rounded-xl border ${b.orphanProfiles > 0 ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-[#F8F5FF] border-[#E8DDFF] text-[#6A3DFF]'}">
+          <span><i class="fas fa-map-marked-alt mr-2"></i>จังหวัดในระบบ</span>
+          <span class="font-black">${b.provincesTotal} จังหวัด (ว่าง ${b.emptyProvinces}${b.orphanProfiles > 0 ? ` • ไม่ตรง ${b.orphanProfiles}` : ''})</span>
+        </button>
+        <button type="button" onclick="jumpToAdminView('settings-container')" class="w-full flex items-center justify-between p-3 rounded-xl border ${b.lineConfigured === false ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-emerald-50 border-emerald-200 text-emerald-700'}">
+          <span><i class="fab fa-line mr-2"></i>ลิงก์ LINE แอดมิน</span>
+          <span class="font-black">${b.lineConfigured === null ? '-' : (b.lineConfigured ? 'ตั้งค่าแล้ว' : 'ยังไม่ตั้งค่า')}</span>
+        </button>
+      </div>
+    `,
+    confirmText: 'ปิดหน้าต่าง',
+    cancelText: 'รีเฟรชตัวเลข',
+    isDestructive: false,
+    onCancel: () => { void Controller.refreshAllBadges(false); }
+  });
+};
 
   window.showSystemStatusModal = function() {
   AdminSoundEffects.playPop();
