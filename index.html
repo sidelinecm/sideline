@@ -5319,7 +5319,7 @@ Controller.renderComplaintsReportContainer = async function() {
             <h3 class="text-base sm:text-lg font-black text-[#1F1733] flex items-center gap-2">
               <i class="fas fa-microscope text-rose-600"></i> 3. ผลสแกนรีวิวจริงในระบบ (เช็กว่ามีปัญหาจริง หรือ โดนแกล้ง)
             </h3>
-            <p class="text-xs text-slate-600 mt-0.5">ดึงข้อมูลสดจากตาราง <code>profile_reviews</code> เพื่อหาคำด่าทอ, ข้อมูลส่วนตัวหลุด, คะแนนต่ำ, รีวิวไม่ยืนยันนัดพบ และช่วงวันที่ตรงกับ Lumen</p>
+            <p class="text-xs text-slate-600 mt-0.5">คัดกรองเฉพาะรีวิวที่มีปัญหาจริง และรีวิวที่โพสต์ตรงวันโดนแจ้งหรือก่อน-หลัง 1 วันเท่านั้น (วันอื่นที่ห่างกันจะไม่แสดง)</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" id="btn-rescan-reviews-risk" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold border border-slate-300 transition">
@@ -5433,79 +5433,98 @@ Controller.renderComplaintsReportContainer = async function() {
     const digitsRe = /\b\d{10,13}\b/;
     const contactRe = /(https?:\/\/|line\.me|@[a-z0-9._-]{3,}|ไอดีไลน์|แอดไลน์|facebook\.com|instagram\.com|tiktok\.com)/i;
 
-    const profCounts = new Map();
-    reviews.forEach(r => {
-      const k = String(r.profile_id || '');
-      if (Number(r.rating || 5) <= 2 || !r.is_verified_booking) {
-        profCounts.set(k, (profCounts.get(k) || 0) + 1);
-      }
-    });
+    const reportDates = [
+      { key: '2026-09-29', label: '29 ก.ย. (DMCA)' },
+      { key: '2026-12-16', label: '16 ธ.ค. (Defamation)' },
+      { key: '2026-12-17', label: '17 ธ.ค. (Defamation)' },
+      { key: '2026-12-18', label: '18 ธ.ค. (Defamation)' },
+      { key: '2026-12-22', label: '22 ธ.ค. (Defamation)' },
+      { key: '2026-12-24', label: '24 ธ.ค. (Defamation)' }
+    ];
+
+    const toThDateKey = (isoStr) => {
+      if (!isoStr) return '';
+      const ms = new Date(isoStr).getTime();
+      if (Number.isNaN(ms)) return '';
+      const th = new Date(ms + 7 * 60 * 60 * 1000);
+      const y = th.getUTCFullYear();
+      const m = String(th.getUTCMonth() + 1).padStart(2, '0');
+      const d = String(th.getUTCDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    };
 
     const analyzed = reviews.map(r => {
       const text = `${r.reviewer_name || ''} ${r.comment || ''}`;
-      const flags = [];
+      const problemFlags = [];
       const hitWords = riskKeywords.filter(w => text.includes(w));
-      if (hitWords.length > 0) flags.push({ level: 'high', label: `คำเสี่ยง: ${hitWords.slice(0, 4).join(', ')}` });
-      if (phoneRe.test(text) || digitsRe.test(text)) flags.push({ level: 'high', label: 'พบตัวเลขคล้ายเบอร์โทร/บัญชี' });
-      if (contactRe.test(text)) flags.push({ level: 'high', label: 'พบลิงก์/ช่องทางติดต่อส่วนบุคคล' });
-      if (r.moderation_reason) flags.push({ level: 'high', label: `ธงระบบ: ${r.moderation_reason}` });
-      if (Number(r.rating || 5) <= 2) flags.push({ level: 'high', label: `คะแนนต่ำ (${r.rating} ดาว)` });
-      if (!r.is_verified_booking) flags.push({ level: 'warn', label: 'ยังไม่ยืนยันนัดพบจริง' });
+      if (hitWords.length > 0) problemFlags.push(`คำเสี่ยง: ${hitWords.slice(0, 4).join(', ')}`);
+      if (phoneRe.test(text) || digitsRe.test(text)) problemFlags.push('พบตัวเลขคล้ายเบอร์โทร/บัญชี');
+      if (contactRe.test(text)) problemFlags.push('พบลิงก์/ช่องทางติดต่อส่วนบุคคล');
+      if (r.moderation_reason) problemFlags.push(`ธงระบบ: ${r.moderation_reason}`);
+      if (Number(r.rating || 5) <= 2) problemFlags.push(`คะแนนต่ำ (${r.rating} ดาว)`);
 
-      const dt = r.created_at ? new Date(r.created_at) : null;
-      const isDec2026 = dt && dt.getFullYear() === 2026 && dt.getMonth() === 11;
-      if (isDec2026) flags.push({ level: 'info', label: 'โพสต์ช่วง ธ.ค. 2026 (ช่วงเดียวกับ Lumen)' });
+      const thKey = toThDateKey(r.created_at);
+      const nearBadges = [];
+      if (thKey) {
+        const revDayMs = Date.parse(`${thKey}T00:00:00Z`);
+        reportDates.forEach(rep => {
+          const repDayMs = Date.parse(`${rep.key}T00:00:00Z`);
+          const diffDays = Math.round((revDayMs - repDayMs) / 86400000);
+          if (diffDays === 0) nearBadges.push(`ตรงวันโดนแจ้ง ${rep.label}`);
+          else if (diffDays === -1) nearBadges.push(`ก่อนโดนแจ้ง 1 วัน (${rep.label})`);
+          else if (diffDays === 1) nearBadges.push(`หลังโดนแจ้ง 1 วัน (${rep.label})`);
+        });
+      }
 
-      const highCount = flags.filter(f => f.level === 'high').length;
-      const isFlagged = highCount > 0 || (isDec2026 && !r.is_verified_booking);
-      return { r, flags, highCount, isFlagged, isDec2026 };
+      const hasProblem = problemFlags.length > 0;
+      const isNearReport = nearBadges.length > 0;
+      return { r, problemFlags, nearBadges, hasProblem, isNearReport };
     });
 
-    const flagged = analyzed.filter(x => x.isFlagged);
-    const highContentRisk = analyzed.filter(x => x.highCount > 0);
-    const decList = analyzed.filter(x => x.isDec2026);
-    const lowRating = analyzed.filter(x => Number(x.r.rating || 5) <= 2);
-    const unverified = analyzed.filter(x => !x.r.is_verified_booking);
+    const problemList = analyzed.filter(x => x.hasProblem);
+    const liveProblemList = problemList.filter(x => x.r.status === 'approved' || x.r.status === 'pending');
+    const nearList = analyzed.filter(x => x.isNearReport);
+    const bothList = analyzed.filter(x => x.hasProblem && x.isNearReport);
 
-    const diagnosisHtml = highContentRisk.length > 0
+    const diagnosisHtml = liveProblemList.length > 0
       ? `
         <div class="p-4 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 space-y-1">
           <p class="font-black text-xs sm:text-sm flex items-center gap-2">
             <i class="fas fa-exclamation-circle text-rose-600"></i>
-            สรุปผลวิเคราะห์: พบรีวิวความเสี่ยงด้านเนื้อหา ${highContentRisk.length} รายการ (อาจมีปัญหาจริง)
+            พบรีวิวที่มีปัญหาจริงและยังเปิด/รอแสดงอยู่ ${liveProblemList.length} รายการ
           </p>
           <p class="text-xs leading-relaxed">
-            ระบบตรวจพบรีวิวที่มีคำกล่าวหา/คำรุนแรง, ข้อมูลติดต่อส่วนบุคคล, คะแนน 1–2 ดาว หรือธงเตือนจากระบบ
-            ควรตรวจข้อความด้านล่างทันที หากพบว่าเป็นการโจมตีโดยไม่มีหลักฐานหรือเสี่ยงหมิ่นประมาท ให้กด <strong>&ldquo;ซ่อนออกจากหน้าเว็บ&rdquo;</strong> ทันที
+            ตรวจพบรีวิวที่มีคำเสี่ยง, ข้อมูลส่วนตัว หรือคะแนน 1–2 ดาวที่ยังไม่ถูกซ่อน กรุณากดซ่อนออกจากหน้าเว็บทันที
           </p>
         </div>
       `
       : `
-        <div class="p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 space-y-1">
+        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-950 space-y-1">
           <p class="font-black text-xs sm:text-sm flex items-center gap-2">
-            <i class="fas fa-user-shield text-amber-600"></i>
-            สรุปผลวิเคราะห์: รีวิวทั้งหมด ${reviews.length} รายการ ไม่พบคำด่าทอหรือข้อมูลส่วนตัวหลุดอย่างชัดเจน
+            <i class="fas fa-check-circle text-emerald-600"></i>
+            ไม่มีรีวิวที่มีปัญหาค้างอยู่บนหน้าเว็บ (รีวิววันโดนแจ้ง ±1 วันทั้งหมด ${nearList.length} อัน เป็นรีวิวปกติ)
           </p>
           <p class="text-xs leading-relaxed">
-            ไม่พบรีวิว 1–2 ดาวหรือถ้อยคำหมิ่นประมาทชัดเจนในตารางรีวิว — แนวโน้มของคำร้อง Defamation ทั้ง 5 ฉบับใน Lumen จึงน่าจะเกิดจาก <strong>ฝั่งหน้าโปรไฟล์ (เช่น เจ้าตัว/เจ้าของรูปติดต่อขอให้นำออก หรือโดนแอบอ้างรูป)</strong> หรือ <strong>มีผู้ไม่หวังดีจงใจยิงคำร้องกลั่นแกล้งเว็บไซต์</strong>
-            (แนะนำให้ตรวจสอบรีวิวช่วง ธ.ค. 2026 และโปรไฟล์ที่เพิ่ม/แก้ไขช่วงนั้นประกอบเพิ่มเติม)
+            ${problemList.length > 0
+              ? `พบรีวิวเสี่ยง ${problemList.length} รายการแต่ถูกตั้งเป็น <strong>ซ่อน/ปฏิเสธ</strong> เรียบร้อยแล้ว และ`
+              : ''}รีวิวที่โพสต์ตรงวันโดนแจ้งและก่อน-หลัง 1 วันไม่มีข้อความด่าทอหรือข้อมูลส่วนตัวหลุด แปลว่าคำร้อง Defamation ใน Lumen น่าจะเกิดจาก <strong>ฝั่งหน้าโปรไฟล์/รูปภาพ</strong> หรือ <strong>การกลั่นแกล้งยิงคำร้อง</strong>
           </p>
         </div>
       `;
 
-    let activeTab = highContentRisk.length > 0 || flagged.length > 0 ? 'flagged' : (decList.length > 0 ? 'dec' : 'all');
+    let activeTab = problemList.length > 0 ? 'problem' : 'near';
 
     const renderScanCards = () => {
-      const targetList = activeTab === 'flagged' ? flagged : (activeTab === 'dec' ? decList : analyzed);
+      const targetList = activeTab === 'problem' ? problemList : nearList;
       const listContainer = document.getElementById('scan-review-cards');
       if (!listContainer) return;
 
       if (targetList.length === 0) {
-        listContainer.innerHTML = `<div class="p-6 text-center text-xs font-bold text-slate-500 bg-slate-50 rounded-xl border border-slate-200">ไม่พบรายการรีวิวในหมวดที่เลือก</div>`;
+        listContainer.innerHTML = `<div class="p-6 text-center text-xs font-bold text-slate-600 bg-slate-50 rounded-xl border border-slate-200">${activeTab === 'problem' ? 'ไม่พบรีวิวที่มีปัญหาในระบบ (0 รายการ)' : 'ไม่พบรีวิวที่โพสต์ในวันโดนแจ้งหรือก่อน-หลัง 1 วัน (0 รายการ)'}</div>`;
         return;
       }
 
-      listContainer.innerHTML = targetList.map(({ r, flags, highCount }) => {
+      listContainer.innerHTML = targetList.map(({ r, problemFlags, nearBadges, hasProblem }) => {
         const prof = profileMap.get(String(r.profile_id));
         const pName = prof ? `น้อง${prof.name}` : `Profile #${r.profile_id}`;
         const stBadge = {
@@ -5516,14 +5535,11 @@ Controller.renderComplaintsReportContainer = async function() {
         const stars = '★'.repeat(Math.min(5, Math.max(1, Number(r.rating) || 5)));
 
         return `
-          <div class="p-3.5 rounded-xl border ${highCount > 0 ? 'bg-rose-50/70 border-rose-300' : 'bg-slate-50 border-slate-200'} space-y-2">
+          <div class="p-3.5 rounded-xl border ${hasProblem ? 'bg-rose-50/70 border-rose-300' : 'bg-slate-50 border-slate-200'} space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="font-black text-xs text-[#1F1733]">${Utils.escapeHtml(pName)}</span>
                 ${stBadge}
-                ${r.is_verified_booking
-                  ? '<span class="bg-emerald-600 text-white px-2 py-0.5 rounded-full text-[10px] font-bold">✓ นัดพบจริง</span>'
-                  : '<span class="bg-slate-600 text-white px-2 py-0.5 rounded-full text-[10px] font-bold">ยังไม่ยืนยันนัดพบ</span>'}
               </div>
               <span class="text-amber-500 text-xs font-black">${stars} (${Number(r.rating) || 5}/5)</span>
             </div>
@@ -5531,12 +5547,13 @@ Controller.renderComplaintsReportContainer = async function() {
               ผู้รีวิว: ${Utils.escapeHtml(r.reviewer_name || 'ไม่ระบุชื่อ')} • วันที่: ${r.created_at ? new Date(r.created_at).toLocaleString('th-TH') : '-'}
             </div>
             <p class="text-xs text-[#1F1733] bg-white p-2.5 rounded-lg border border-slate-200 whitespace-pre-wrap">${Utils.escapeHtml(r.comment || '(ไม่มีข้อความ)')}</p>
-            ${flags.length ? `
+            ${(problemFlags.length || nearBadges.length) ? `
               <div class="flex flex-wrap gap-1.5">
-                ${flags.map(f => `<span class="px-2 py-0.5 rounded-full text-[10px] font-black border ${f.level === 'high' ? 'bg-rose-600 text-white border-rose-700' : (f.level === 'warn' ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-sky-100 text-sky-900 border-sky-300')}">${Utils.escapeHtml(f.label)}</span>`).join('')}
+                ${problemFlags.map(lbl => `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-600 text-white border border-rose-700">${Utils.escapeHtml(lbl)}</span>`).join('')}
+                ${nearBadges.map(lbl => `<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-sky-100 text-sky-900 border border-sky-300">${Utils.escapeHtml(lbl)}</span>`).join('')}
               </div>
             ` : ''}
-            ${r.status !== 'rejected' ? `
+            ${hasProblem && r.status !== 'rejected' ? `
               <div class="pt-1 flex justify-end">
                 <button type="button" class="scan-hide-rev-btn px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold transition" data-id="${r.id}">
                   <i class="fas fa-eye-slash mr-1"></i> ซ่อนรีวิวนี้ออกจากหน้าเว็บทันที
@@ -5565,35 +5582,30 @@ Controller.renderComplaintsReportContainer = async function() {
     };
 
     box.innerHTML = `
-      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-          <p class="text-[11px] text-slate-600 font-bold">รีวิวทั้งหมด</p>
-          <p class="text-xl font-black text-[#1F1733]">${reviews.length}</p>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+        <div class="p-3 rounded-xl ${liveProblemList.length > 0 ? 'bg-rose-50 border-rose-300' : 'bg-emerald-50 border-emerald-200'} border">
+          <p class="text-[11px] font-bold ${liveProblemList.length > 0 ? 'text-rose-700' : 'text-emerald-700'}">มีปัญหา (ยังโชว์/รอ)</p>
+          <p class="text-xl font-black ${liveProblemList.length > 0 ? 'text-rose-700' : 'text-emerald-700'}">${liveProblemList.length}</p>
         </div>
-        <div class="p-3 rounded-xl ${highContentRisk.length > 0 ? 'bg-rose-50 border-rose-300' : 'bg-emerald-50 border-emerald-200'} border">
-          <p class="text-[11px] font-bold ${highContentRisk.length > 0 ? 'text-rose-700' : 'text-emerald-700'}">เสี่ยงด้านเนื้อหา</p>
-          <p class="text-xl font-black ${highContentRisk.length > 0 ? 'text-rose-700' : 'text-emerald-700'}">${highContentRisk.length}</p>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="text-[11px] text-slate-600 font-bold">ที่มีปัญหาทั้งหมด</p>
+          <p class="text-xl font-black text-[#1F1733]">${problemList.length}</p>
         </div>
         <div class="p-3 rounded-xl bg-sky-50 border border-sky-200">
-          <p class="text-[11px] text-sky-800 font-bold">โพสต์ ธ.ค. 2026</p>
-          <p class="text-xl font-black text-sky-900">${decList.length}</p>
+          <p class="text-[11px] text-sky-800 font-bold">วันโดนแจ้ง (±1 วัน)</p>
+          <p class="text-xl font-black text-sky-900">${nearList.length}</p>
         </div>
-        <div class="p-3 rounded-xl ${lowRating.length > 0 ? 'bg-amber-50 border-amber-300' : 'bg-slate-50 border-slate-200'} border">
-          <p class="text-[11px] text-slate-600 font-bold">คะแนน 1–2 ดาว</p>
-          <p class="text-xl font-black text-[#1F1733]">${lowRating.length}</p>
-        </div>
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 col-span-2 sm:col-span-1">
-          <p class="text-[11px] text-slate-600 font-bold">ไม่ยืนยันนัดพบ</p>
-          <p class="text-xl font-black text-[#1F1733]">${unverified.length}</p>
+        <div class="p-3 rounded-xl ${bothList.length > 0 ? 'bg-rose-50 border-rose-300' : 'bg-slate-50 border-slate-200'} border">
+          <p class="text-[11px] text-slate-600 font-bold">มีปัญหาในวัน ±1 วัน</p>
+          <p class="text-xl font-black ${bothList.length > 0 ? 'text-rose-700' : 'text-[#1F1733]'}">${bothList.length}</p>
         </div>
       </div>
 
       ${diagnosisHtml}
 
       <div class="flex flex-wrap gap-2">
-        <button type="button" class="scan-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold ${activeTab === 'flagged' ? 'bg-rose-600 text-white shadow' : 'bg-slate-100 text-slate-700 border border-slate-300'}" data-tab="flagged">⚠️ พบธง/เสี่ยง (${flagged.length})</button>
-        <button type="button" class="scan-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold ${activeTab === 'dec' ? 'bg-rose-600 text-white shadow' : 'bg-slate-100 text-slate-700 border border-slate-300'}" data-tab="dec">📅 ช่วง ธ.ค. 2026 (${decList.length})</button>
-        <button type="button" class="scan-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold ${activeTab === 'all' ? 'bg-rose-600 text-white shadow' : 'bg-slate-100 text-slate-700 border border-slate-300'}" data-tab="all">📋 รีวิวทั้งหมด (${reviews.length})</button>
+        <button type="button" class="scan-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold ${activeTab === 'problem' ? 'bg-rose-600 text-white shadow' : 'bg-slate-100 text-slate-700 border border-slate-300'}" data-tab="problem">⚠️ เฉพาะรีวิวที่มีปัญหา (${problemList.length})</button>
+        <button type="button" class="scan-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold ${activeTab === 'near' ? 'bg-rose-600 text-white shadow' : 'bg-slate-100 text-slate-700 border border-slate-300'}" data-tab="near">📅 วันโดนแจ้ง ±1 วัน (${nearList.length})</button>
       </div>
 
       <div id="scan-review-cards" class="space-y-2.5"></div>
@@ -5613,7 +5625,6 @@ Controller.renderComplaintsReportContainer = async function() {
 
     renderScanCards();
   };
-
   document.getElementById('btn-rescan-reviews-risk')?.addEventListener('click', () => {
     AdminSoundEffects.playPop();
     void runReviewAudit();
