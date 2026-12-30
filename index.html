@@ -854,6 +854,13 @@
                 <span class="ml-auto text-[9px] bg-gradient-to-r from-[#6A3DFF] to-[#E8479F] text-white px-2 py-0.5 rounded-full font-black">NEW</span>
               </a>
             </li>
+            <li>
+              <button type="button" onclick="showComplianceGuideModal()" class="w-full flex items-center text-left py-2.5 px-4 rounded-xl font-bold text-xs text-[#1F1733] transition bg-[#F8F5FF] border border-[#E8DDFF] hover:border-[#9D6BFF] hover:bg-[#F3EDFF] group">
+                <i class="fas fa-shield-alt w-5 mr-3 text-center text-[#6A3DFF] group-hover:scale-110 transition-transform"></i>
+                <span>คู่มือ &amp; ประวัติแจ้งลบ (Lumen)</span>
+                <span class="ml-auto text-[9px] bg-rose-500 text-white px-2 py-0.5 rounded-full font-black">สำคัญ</span>
+              </button>
+            </li>
           </ul>
 
           <div id="sidebar-live-summary" class="mt-5 p-3 rounded-xl bg-gradient-to-br from-[#F8F5FF] to-[#FDF2F8] border border-[#E8DDFF] text-[11px] space-y-1.5">
@@ -5096,6 +5103,186 @@ window.showAdminAlertsModal = function() {
         <p>• <strong>โปรไฟล์ในระบบ:</strong> ${AppState.allProfiles.length} รายการ</p>
         <p>• <strong>จังหวัดที่เปิดใช้งาน:</strong> ${AppState.provinces.length} จังหวัด</p>
         <p>• <strong>ผู้ดูแลระบบ:</strong> ${Utils.escapeHtml(AppState.currentUser?.email || 'ยังไม่ระบุ')}</p>
+      </div>
+    `,
+    confirmText: 'รับทราบ',
+    cancelText: 'ปิด',
+    isDestructive: false
+  });
+};
+
+window.showComplianceGuideModal = function() {
+  const pendingReviews = Number(AppState?.badges?.reviewsPending || 0);
+  const hiddenProfiles = Array.isArray(AppState?.allProfiles)
+    ? AppState.allProfiles.filter(p => p && p.active === false).length
+    : 0;
+
+  const cases = [
+    {
+      no: 5,
+      typeCode: 'DEFAMATION',
+      typeLabel: 'Defamation (หมิ่นประมาท / เสื่อมเสีย)',
+      badgeClass: 'bg-rose-100 text-rose-700 border-rose-200',
+      dateReceived: '24 ธ.ค. 2026 (24 Dec 2026)',
+      reportedToLumen: '25 ธ.ค. 2026 (25 Dec 2026)',
+      timeNote: 'Lumen แสดงเฉพาะวันที่ (ต้องเช็กเวลาละเอียดและลิงก์เต็มใน Google Search Console)',
+      sender: '[REDACTED] (ระบบปิดบังชื่อผู้ร้อง)',
+      recipient: 'Google LLC',
+      urlCount: '2 URLs (https://firstmodelhub.com/[REDACTED])',
+      reason: 'คำร้องแจ้งเนื้อหา/โปรไฟล์/รีวิวเข้าข่ายหมิ่นประมาท ทำให้บุคคลหรือเจ้าของข้อมูลเสื่อมเสียชื่อเสียง หรือมีการแอบอ้างนำรูปและข้อมูลมาเผยแพร่ (ต้องเปิดดูรายละเอียดคำร้องเฉพาะและสถานะ Action taken ด้านใน Lumen)'
+    },
+    {
+      no: 4,
+      typeCode: 'DEFAMATION',
+      typeLabel: 'Defamation (หมิ่นประมาท / เสื่อมเสีย)',
+      badgeClass: 'bg-rose-100 text-rose-700 border-rose-200',
+      dateReceived: '22 ธ.ค. 2026 (22 Dec 2026)',
+      reportedToLumen: '22 ธ.ค. 2026 (วันเดียวกัน)',
+      timeNote: 'Lumen แสดงเฉพาะวันที่ (ต้องเช็กเวลาละเอียดและลิงก์เต็มใน Google Search Console)',
+      sender: '[REDACTED] (ระบบปิดบังชื่อผู้ร้อง)',
+      recipient: 'Google LLC',
+      urlCount: '1 URL (https://firstmodelhub.com/[REDACTED])',
+      reason: 'คำร้องเจาะจง 1 หน้าเว็บ แจ้งว่าข้อความ รีวิว หรือหน้าโปรไฟล์ทำให้เกิดความเสียหายต่อชื่อเสียง/ข้อมูลส่วนบุคคล (ต้องเปิดดูคำอธิบายเฉพาะและสถานะ Action taken ด้านใน Lumen)'
+    },
+    {
+      no: 3,
+      typeCode: 'DEFAMATION',
+      typeLabel: 'Defamation (หมิ่นประมาท / เสื่อมเสีย)',
+      badgeClass: 'bg-rose-100 text-rose-700 border-rose-2026'.replace('2026', '200'),
+      dateReceived: '18 ธ.ค. 2026 (18 Dec 2026)',
+      reportedToLumen: '18 ธ.ค. 2026 (วันเดียวกัน)',
+      timeNote: 'Lumen แสดงเฉพาะวันที่ (ต้องเช็กเวลาละเอียดและลิงก์เต็มใน Google Search Console)',
+      sender: '[REDACTED] (ระบบปิดบังชื่อผู้ร้อง)',
+      recipient: 'Google LLC',
+      urlCount: '2 URLs (https://firstmodelhub.com/[REDACTED])',
+      reason: 'คำร้องแจ้ง Google ให้ถอด 2 ลิงก์ออกจากผลการค้นหา ด้วยเหตุผลหมิ่นประมาท เสื่อมเสียชื่อเสียง หรือผู้ถูกพาดพิง/เจ้าตัวขอให้นำออก (ต้องเปิดดูคำอธิบายเฉพาะและสถานะ Action taken ด้านใน Lumen)'
+    },
+    {
+      no: 2,
+      typeCode: 'DEFAMATION',
+      typeLabel: 'Defamation (หมิ่นประมาท / เสื่อมเสีย)',
+      badgeClass: 'bg-rose-100 text-rose-700 border-rose-200',
+      dateReceived: '17 ธ.ค. 2026 (17 Dec 2026)',
+      reportedToLumen: '17 ธ.ค. 2026 (วันเดียวกัน)',
+      timeNote: 'Lumen แสดงเฉพาะวันที่ (ต้องเช็กเวลาละเอียดและลิงก์เต็มใน Google Search Console)',
+      sender: '[REDACTED] (ระบบปิดบังชื่อผู้ร้อง)',
+      recipient: 'Google LLC',
+      urlCount: '2 URLs (https://firstmodelhub.com/[REDACTED])',
+      reason: 'คำร้องแจ้งหมิ่นประมาท/เสื่อมเสียชื่อเสียง ต่อเนื่องจากวันที่ 16 ธ.ค. มักเกิดจากเจ้าตัวขอเอาโปรไฟล์ออก โดนแอบอ้างรูป หรือรีวิวมีถ้อยคำกล่าวหารุนแรง (ต้องเปิดดูคำอธิบายเฉพาะและสถานะ Action taken ด้านใน Lumen)'
+    },
+    {
+      no: 1,
+      typeCode: 'DEFAMATION',
+      typeLabel: 'Defamation (หมิ่นประมาท / เสื่อมเสีย)',
+      badgeClass: 'bg-rose-100 text-rose-700 border-rose-200',
+      dateReceived: '16 ธ.ค. 2026 (16 Dec 2026)',
+      reportedToLumen: '17 ธ.ค. 2026 (17 Dec 2026)',
+      timeNote: 'Lumen แสดงเฉพาะวันที่ (ต้องเช็กเวลาละเอียดและลิงก์เต็มใน Google Search Console)',
+      sender: '[REDACTED] (ระบบปิดบังชื่อผู้ร้อง)',
+      recipient: 'Google LLC',
+      urlCount: '4 URLs (https://firstmodelhub.com/[REDACTED])',
+      reason: 'คำร้องชุดใหญ่สุดในกลุ่ม Defamation (4 ลิงก์พร้อมกัน) แจ้งว่าข้อมูลหรือรีวิวทำให้เสื่อมเสียชื่อเสียง หรือมีผู้เสียหาย/คู่แข่งยิงแจ้งลบหลายโปรไฟล์พร้อมกัน (ต้องเปิดดูคำอธิบายเฉพาะและสถานะ Action taken ด้านใน Lumen)'
+    },
+    {
+      no: 6,
+      typeCode: 'DMCA',
+      typeLabel: 'DMCA (แจ้งละเมิดลิขสิทธิ์)',
+      badgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
+      dateReceived: '29 ก.ย. 2026 (29 Sep 2026)',
+      reportedToLumen: '30 ก.ย. 2026 (30 Sep 2026)',
+      timeNote: 'Lumen แสดงเฉพาะวันที่ (ต้องเช็กเวลาละเอียดและลิงก์เต็มใน Google Search Console)',
+      sender: 'Vivek Arora',
+      recipient: 'Google LLC',
+      urlCount: '1 URL (https://firstmodelhub.com/[REDACTED])',
+      reason: 'คำร้องแจ้งละเมิดลิขสิทธิ์ 1 หน้าเว็บ มักเกิดจากรูปภาพ งานกราฟิก หรือข้อความบนหน้านั้นไปตรงกับงานมีลิขสิทธิ์ หรือตัวแทนเจ้าของสิทธิ์ส่งคำร้องกวาดหลายเว็บไซต์ (ต้องเปิดดูชื่องานต้นฉบับและสถานะ Action taken ด้านใน Lumen)'
+    }
+  ];
+
+  const casesHtml = cases.map((c) => `
+    <div class="p-2.5 rounded-xl bg-white border border-[#E8DDFF] space-y-1 shadow-sm">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <span class="font-extrabold text-[#1F1733]">เคส #${c.no}</span>
+        <span class="text-[10px] font-black px-2 py-0.5 rounded-full border ${c.badgeClass}">${Utils.escapeHtml(c.typeLabel)}</span>
+      </div>
+      <div class="text-[11px] space-y-0.5 text-[#4B4263]">
+        <p>• <strong>วันที่ Google รับเรื่อง:</strong> ${Utils.escapeHtml(c.dateReceived)}</p>
+        <p>• <strong>วันที่บันทึกเข้า Lumen:</strong> ${Utils.escapeHtml(c.reportedToLumen)}</p>
+        <p>• <strong>เวลา (ชม.:นาที):</strong> <span class="text-[#685E7E]">${Utils.escapeHtml(c.timeNote)}</span></p>
+        <p>• <strong>ผู้ร้องเรียน:</strong> ${Utils.escapeHtml(c.sender)} &rarr; <strong>ผู้รับ:</strong> ${Utils.escapeHtml(c.recipient)}</p>
+        <p>• <strong>จำนวนที่ถูกแจ้ง:</strong> <span class="font-bold text-[#1F1733]">${Utils.escapeHtml(c.urlCount)}</span></p>
+        <p class="pt-1 text-[11px] text-[#3D3358] bg-[#F8F5FF] p-2 rounded-lg border border-[#E8DDFF]">
+          <strong>สาเหตุ / รายละเอียด:</strong> ${Utils.escapeHtml(c.reason)}
+        </p>
+      </div>
+    </div>
+  `).join('');
+
+  const pendingAlertHtml = pendingReviews > 0
+    ? `
+      <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start gap-2">
+        <i class="fas fa-exclamation-triangle mt-0.5 text-amber-500"></i>
+        <div>
+          <strong>แจ้งเตือนงานแอดมินตอนนี้:</strong> มีรีวิวรอตรวจ <strong>${pendingReviews} รายการ</strong> (และโปรไฟล์ที่ปิดซ่อนอยู่ <strong>${hiddenProfiles} รายการ</strong>) กรุณาตรวจคำหยาบ/การพาดพิงก่อนกดอนุมัติทุกครั้ง
+        </div>
+      </div>
+    `
+    : `
+      <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-start gap-2">
+        <i class="fas fa-check-circle mt-0.5 text-emerald-600"></i>
+        <div>
+          <strong>สถานะรีวิวค้างตอนนี้:</strong> ไม่มีรีวิวรอตรวจค้าง (โปรไฟล์ที่ปิดซ่อนอยู่ตอนนี้ <strong>${hiddenProfiles} รายการ</strong>)
+        </div>
+      </div>
+    `;
+
+  UI.showModal({
+    title: '🛡️ คู่มือ &amp; ประวัติแจ้งลบ (Lumen)',
+    message: `
+      <div class="max-h-[62vh] overflow-y-auto pr-1.5 space-y-3 text-xs text-[#3D3358] leading-relaxed">
+        ${pendingAlertHtml}
+
+        <div class="p-3 rounded-xl bg-[#F8F5FF] border border-[#E8DDFF] space-y-1.5">
+          <p class="font-extrabold text-[#6A3DFF] flex items-center gap-1.5">
+            <i class="fas fa-info-circle"></i> ภาพรวมของเว็บ firstmodelhub.com ในระบบ Lumen
+          </p>
+          <p>• <strong>รวมทั้งหมดที่พบ:</strong> <strong>6 ฉบับ</strong> (รวม <strong>12 รายการ URL</strong> &mdash; เป็น <strong>Defamation 5 ฉบับ / 11 URLs</strong> และ <strong>DMCA 1 ฉบับ / 1 URL</strong>)</p>
+          <p>• <strong>ผลกระทบจริง:</strong> Lumen เป็นเพียงคลังบันทึกคำร้องที่ส่งถึง Google (<strong>ไม่ได้แปลว่าเว็บโดนปิด</strong>) หาก Google อนุมัติ จะถอดเฉพาะ URL ที่แจ้งออกจากหน้าค้นหา Google Search เท่านั้น</p>
+          <p class="text-[11px] text-[#685E7E]">• <strong>หมายเหตุ:</strong> ข้อมูลด้านล่างคือข้อมูลทั้งหมดจากหน้ารายการ Lumen (ลิงก์เต็มที่ไม่โดน <code>[REDACTED]</code>, เวลาที่แน่นอน, และข้อความร้องเรียนฉบับเต็ม ต้องดูด้านในแต่ละรายการบน Lumen หรือใน Google Search Console)</p>
+        </div>
+
+        <div class="space-y-2">
+          <p class="font-extrabold text-[#1F1733] flex items-center gap-1.5 px-1">
+            <i class="fas fa-list-ul text-[#6A3DFF]"></i> รายละเอียดคำร้องทั้งหมด 6 ฉบับ (เรียงจากล่าสุด)
+          </p>
+          ${casesHtml}
+        </div>
+
+        <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200 space-y-1.5">
+          <p class="font-extrabold text-rose-700 flex items-center gap-1.5">
+            <i class="fas fa-gavel"></i> วิธีปฏิบัติของแอดมิน: ป้องกัน Defamation (โดนบ่อยสุด 5/6 เคส)
+          </p>
+          <p>• <strong>1. ก่อนกดอนุมัติรีวิว:</strong> อ่านทุกข้อความให้ละเอียด <span class="text-rose-700 font-bold">ห้ามอนุมัติ</span> รีวิวที่มีคำด่าทอหยาบคาย, ใส่ร้าย, กล่าวหาลอยๆ โดยไม่มีหลักฐาน, หรือเปิดเผยข้อมูลส่วนตัว (ชื่อจริง, เบอร์โทร, ที่อยู่, เลขบัญชี ฯลฯ)</p>
+          <p>• <strong>2. ก่อนเพิ่ม/แก้ไขโปรไฟล์:</strong> ตรวจสอบว่ารูปและข้อมูลมาจากเจ้าตัวจริง ห้ามนำรูปผู้อื่นมาแอบอ้างลงเว็บ</p>
+          <p>• <strong>3. เมื่อเจ้าตัว/เจ้าของรูปติดต่อขอเอาออก:</strong> ให้รีบกด <strong>"ปิดแสดงผล (ซ่อน)"</strong> ที่โปรไฟล์นั้นทันที เพื่อตัดปัญหาความเสี่ยงทางกฎหมาย</p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1.5">
+          <p class="font-extrabold text-amber-800 flex items-center gap-1.5">
+            <i class="fas fa-copyright"></i> วิธีปฏิบัติของแอดมิน: ป้องกัน DMCA (ลิขสิทธิ์ 1/6 เคส)
+          </p>
+          <p>• <strong>ห้ามก๊อปของเว็บอื่นมาใช้:</strong> ทั้งโลโก้, ไอคอน, ชื่อแบรนด์, ชื่อระดับสมาชิกเฉพาะของแพลตฟอร์มอื่น รวมถึงข้อความและรูปที่มีลิขสิทธิ์</p>
+          <p>• <strong>ห้ามเปลี่ยน URL หนีเพื่อลงซ้ำ:</strong> หากมีเนื้อหาที่มีปัญหาลิขสิทธิ์ ห้ามย้ายลิงก์แล้วอัปโหลดซ้ำเด็ดขาด</p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+          <p class="font-extrabold text-emerald-800 flex items-center gap-1.5">
+            <i class="fas fa-search"></i> วิธีตรวจสอบเชิงลึก (อ่านเนื้อหาจริง &amp; ผล Action taken)
+          </p>
+          <p class="text-[11px] text-emerald-900">กดปุ่มด้านล่างเพื่อเข้าดูรายการบน Lumen แล้วคลิกเข้าไปในแต่ละฉบับเพื่อดูเหตุผลเต็ม + ช่อง <code>Action taken</code> (หากพบเคสใหม่ ให้แจ้งเจ้าของเว็บเช็ก URL เต็มใน <strong>Google Search Console</strong>)</p>
+          <a href="https://lumendatabase.org/notices/search?term=firstmodelhub.com" target="_blank" rel="noopener noreferrer" class="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-white border border-emerald-300 text-emerald-700 font-extrabold hover:bg-emerald-100 transition shadow-sm">
+            <i class="fas fa-external-link-alt"></i> เปิดดูทั้ง 6 ฉบับบน Lumen (firstmodelhub.com)
+          </a>
+        </div>
       </div>
     `,
     confirmText: 'รับทราบ',
