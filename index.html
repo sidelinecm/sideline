@@ -789,17 +789,17 @@
         <div class="p-4 pb-10 flex-grow overflow-y-auto">
           <h2 class="text-[11px] font-bold uppercase tracking-wider mb-3 px-2 text-[#685E7E]">เมนูหลัก</h2>
           <ul class="space-y-1.5">
-            <li>
-              <button type="button" id="sidebar-compliance-btn" onclick="showComplianceGuideModal()" class="w-full flex items-center gap-2.5 text-left py-2.5 px-3.5 rounded-xl font-bold text-xs text-[#1F1733] transition bg-gradient-to-r from-rose-50 to-amber-50 border-2 border-rose-300 hover:border-rose-400 shadow-sm group">
+                        <li>
+              <button type="button" id="sidebar-compliance-btn" class="nav-button w-full flex items-center gap-2.5 text-left py-2.5 px-3.5 rounded-xl font-bold text-xs text-[#1F1733] transition bg-gradient-to-r from-rose-50 to-amber-50 border-2 border-rose-400 hover:border-rose-500 shadow-sm" data-view="complaints-report-container">
                 <span class="relative flex h-2.5 w-2.5 flex-shrink-0" id="sidebar-compliance-ping">
-                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                  <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-500 opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-600"></span>
                 </span>
                 <span class="flex-1 min-w-0">
-                  <span class="block font-extrabold text-[#1F1733] truncate">คู่มือ &amp; กฎแจ้งลบ (Lumen)</span>
-                  <span id="sidebar-compliance-sub" class="block text-[10px] font-bold text-rose-600 truncate">ยังไม่อ่าน • แตะเปิดอ่านก่อนทำงาน</span>
+                  <span class="nav-label block font-extrabold text-[#1F1733] leading-snug">รายงานการโดนแจ้งร้องเรียน</span>
+                  <span id="sidebar-compliance-sub" class="block text-[10px] font-bold text-rose-700 leading-tight mt-0.5">ยังไม่รับทราบ • 6 เคส (12 ลิงก์)</span>
                 </span>
-                <span id="sidebar-compliance-badge" class="ml-auto text-[9px] bg-rose-600 text-white px-2 py-0.5 rounded-full font-black flex-shrink-0 animate-pulse">ต้องอ่าน</span>
+                <span id="sidebar-compliance-badge" class="ml-auto text-[9px] bg-rose-600 text-white px-2 py-0.5 rounded-full font-black flex-shrink-0 animate-pulse">เรื่องด่วน</span>
               </button>
             </li>
             <li>
@@ -5106,250 +5106,521 @@ window.updateComplianceMenuStatus = function() {
   const badge = document.getElementById('sidebar-compliance-badge');
   if (!btn || !ping || !sub || !badge) return;
 
-  let readAt = null;
-  try { readAt = localStorage.getItem('fmh_lumen_guide_read_v2'); } catch (_) {}
+  const activeCls = btn.classList.contains('active') ? ' active' : '';
+  let ackData = null;
+  try {
+    const raw = localStorage.getItem('fmh_complaint_ack_v1');
+    if (raw) ackData = JSON.parse(raw);
+  } catch (_) {}
   const pendingReviews = Number(AppState?.badges?.reviewsPending || 0);
 
-  if (!readAt) {
-    btn.className = 'w-full flex items-center gap-2.5 text-left py-2.5 px-3.5 rounded-xl font-bold text-xs text-[#1F1733] transition bg-gradient-to-r from-rose-50 to-amber-50 border-2 border-rose-300 hover:border-rose-400 shadow-sm group';
-    ping.innerHTML = '<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>';
-    sub.className = 'block text-[10px] font-bold text-rose-600 truncate';
+  if (!ackData || !ackData.at) {
+    btn.className = 'nav-button w-full flex items-center gap-2.5 text-left py-2.5 px-3.5 rounded-xl font-bold text-xs text-[#1F1733] transition bg-gradient-to-r from-rose-50 to-amber-50 border-2 border-rose-400 hover:border-rose-500 shadow-sm' + activeCls;
+    ping.innerHTML = '<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-500 opacity-75"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-600"></span>';
+    sub.className = 'block text-[10px] font-bold text-rose-700 leading-tight mt-0.5';
     sub.textContent = pendingReviews > 0
-      ? `ยังไม่อ่าน • มีรีวิวรอตรวจ ${pendingReviews} อัน`
-      : 'ยังไม่อ่าน • แตะเปิดอ่านก่อนทำงาน';
+      ? `ยังไม่รับทราบ • 6 เคส + รีวิวรอตรวจ ${pendingReviews}`
+      : 'ยังไม่รับทราบ • 6 เคส (12 ลิงก์)';
     badge.className = 'ml-auto text-[9px] bg-rose-600 text-white px-2 py-0.5 rounded-full font-black flex-shrink-0 animate-pulse';
-    badge.textContent = 'ต้องอ่าน';
+    badge.textContent = 'เรื่องด่วน';
   } else if (pendingReviews > 0) {
-    btn.className = 'w-full flex items-center gap-2.5 text-left py-2.5 px-3.5 rounded-xl font-bold text-xs text-[#1F1733] transition bg-amber-50/80 border border-amber-300 hover:border-amber-400 shadow-sm group';
+    btn.className = 'nav-button w-full flex items-center gap-2.5 text-left py-2.5 px-3.5 rounded-xl font-bold text-xs text-[#1F1733] transition bg-amber-50 border border-amber-300 hover:border-amber-400 shadow-sm' + activeCls;
     ping.innerHTML = '<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>';
-    sub.className = 'block text-[10px] font-bold text-amber-800 truncate';
-    sub.textContent = `อ่านแล้ว • มีรีวิวรอตรวจ ${pendingReviews} อัน (เช็กก่อนอนุมัติ)`;
-    badge.className = 'ml-auto text-[9px] bg-amber-500 text-white px-2 py-0.5 rounded-full font-black flex-shrink-0';
+    sub.className = 'block text-[10px] font-bold text-amber-800 leading-tight mt-0.5';
+    sub.textContent = `รับทราบแล้ว • มีรีวิวรอตรวจ ${pendingReviews} อัน`;
+    badge.className = 'ml-auto text-[9px] bg-amber-600 text-white px-2 py-0.5 rounded-full font-black flex-shrink-0';
     badge.textContent = `รอตรวจ ${pendingReviews}`;
   } else {
-    btn.className = 'w-full flex items-center gap-2.5 text-left py-2.5 px-3.5 rounded-xl font-bold text-xs text-[#1F1733] transition bg-emerald-50/70 border border-emerald-200 hover:border-emerald-300 shadow-sm group';
-    ping.innerHTML = '<span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>';
-    sub.className = 'block text-[10px] font-bold text-emerald-700 truncate';
-    sub.textContent = 'อ่านรับทราบแล้ว • เช็ก Search Console ปกติ';
+    btn.className = 'nav-button w-full flex items-center gap-2.5 text-left py-2.5 px-3.5 rounded-xl font-bold text-xs text-[#1F1733] transition bg-slate-50 border border-slate-200 hover:border-slate-300 shadow-sm' + activeCls;
+    ping.innerHTML = '<span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-600"></span>';
+    sub.className = 'block text-[10px] font-bold text-slate-600 leading-tight mt-0.5';
+    sub.textContent = 'รับทราบแล้ว • เฝ้าระวัง 6 เคส';
     badge.className = 'ml-auto text-[9px] bg-emerald-600 text-white px-2 py-0.5 rounded-full font-black flex-shrink-0';
-    badge.textContent = '✓ อ่านแล้ว';
+    badge.textContent = 'รับทราบแล้ว';
   }
 };
 
 window.showComplianceGuideModal = function() {
-  const pendingReviews = Number(AppState?.badges?.reviewsPending || 0);
-  const hiddenProfiles = Array.isArray(AppState?.allProfiles)
-    ? AppState.allProfiles.filter(p => p && p.active === false).length
-    : 0;
+  jumpToAdminView('complaints-report-container');
+};
 
-  let readAt = null;
-  try { readAt = localStorage.getItem('fmh_lumen_guide_read_v2'); } catch (_) {}
-  const readBannerHtml = readAt
-    ? `
-      <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-2">
-        <i class="fas fa-check-circle text-emerald-600"></i>
-        <span><strong>สถานะการอ่านของคุณ:</strong> กดรับทราบแล้วเมื่อ ${Utils.escapeHtml(new Date(readAt).toLocaleString('th-TH'))}</span>
-      </div>
-    `
-    : `
-      <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-start gap-2">
-        <i class="fas fa-bell mt-0.5 text-rose-600 animate-bounce"></i>
-        <span><strong>ยังไม่ได้ยืนยันการอ่าน:</strong> กรุณาอ่านกฎการทำงานด้านล่างให้ครบ แล้วกดปุ่ม <strong>&ldquo;รับทราบ&rdquo;</strong> ด้านล่างเพื่อบันทึกสถานะ</span>
-      </div>
-    `;
+Controller.renderComplaintsReportContainer = async function() {
+  const b = AppState.badges || {};
+  const hiddenProfiles = Array.isArray(AppState.allProfiles)
+    ? AppState.allProfiles.filter(p => p && p.active === false)
+    : [];
+
+  let ackData = null;
+  try {
+    const raw = localStorage.getItem('fmh_complaint_ack_v1');
+    if (raw) ackData = JSON.parse(raw);
+  } catch (_) {}
 
   const cases = [
     {
       no: 5,
-      typeLabel: 'Defamation (หมิ่นประมาท / เสื่อมเสีย)',
-      badgeClass: 'bg-rose-100 text-rose-700 border-rose-200',
-      dateReceived: '24 ธ.ค. 2026 (24 Dec 2026)',
-      reportedToLumen: '25 ธ.ค. 2026 (25 Dec 2026)',
-      country: 'ไม่ระบุในหน้าค้นหารวม (กลุ่ม Defamation เดือน ธ.ค.)',
-      accessNote: 'Lumen ล็อกฉบับเต็มเฉพาะบัญชีนักวิจัย (ดูผลจริงที่ Google Search Console)',
-      sender: '[REDACTED] (ระบบปิดบังชื่อผู้ร้อง)',
+      typeLabel: 'Defamation (หมิ่นประมาท / เสื่อมเสียชื่อเสียง)',
+      badgeClass: 'bg-rose-100 text-rose-800 border-rose-300',
+      dateReceived: '24 ธันวาคม 2026',
+      reportedToLumen: '25 ธันวาคม 2026',
+      country: 'ไม่เปิดเผยในหน้ารวม (กลุ่มคำร้องเดือน ธ.ค.)',
+      accessNote: 'Lumen ล็อกเนื้อหาฉบับเต็มเฉพาะบัญชีนักวิจัย',
+      sender: '[REDACTED]',
       recipient: 'Google LLC',
       urlCount: '2 URLs (https://firstmodelhub.com/[REDACTED])',
-      reason: 'คำร้องแจ้งเนื้อหา/โปรไฟล์/รีวิวเข้าข่ายหมิ่นประมาท ทำให้บุคคลหรือเจ้าของข้อมูลเสื่อมเสียชื่อเสียง หรือมีการแอบอ้างนำรูปและข้อมูลมาเผยแพร่'
+      reason: 'ยื่นร้องเรียน Google ขอให้ถอด 2 หน้าเว็บด้วยข้อกล่าวหาหมิ่นประมาท ทำให้บุคคลเสียหาย หรือนำข้อมูล/รูปภาพมาเผยแพร่โดยไม่ได้รับอนุญาต'
     },
     {
       no: 4,
-      typeLabel: 'Defamation (หมิ่นประมาท / เสื่อมเสีย)',
-      badgeClass: 'bg-rose-100 text-rose-700 border-rose-200',
-      dateReceived: '22 ธ.ค. 2026 (22 Dec 2026)',
-      reportedToLumen: '22 ธ.ค. 2026 (วันเดียวกัน)',
-      country: 'ไม่ระบุในหน้าค้นหารวม (กลุ่ม Defamation เดือน ธ.ค.)',
-      accessNote: 'Lumen ล็อกฉบับเต็มเฉพาะบัญชีนักวิจัย (ดูผลจริงที่ Google Search Console)',
-      sender: '[REDACTED] (ระบบปิดบังชื่อผู้ร้อง)',
+      typeLabel: 'Defamation (หมิ่นประมาท / เสื่อมเสียชื่อเสียง)',
+      badgeClass: 'bg-rose-100 text-rose-800 border-rose-300',
+      dateReceived: '22 ธันวาคม 2026',
+      reportedToLumen: '22 ธันวาคม 2026',
+      country: 'ไม่เปิดเผยในหน้ารวม (กลุ่มคำร้องเดือน ธ.ค.)',
+      accessNote: 'Lumen ล็อกเนื้อหาฉบับเต็มเฉพาะบัญชีนักวิจัย',
+      sender: '[REDACTED]',
       recipient: 'Google LLC',
       urlCount: '1 URL (https://firstmodelhub.com/[REDACTED])',
-      reason: 'คำร้องเจาะจง 1 หน้าเว็บ แจ้งว่าข้อความ รีวิว หรือหน้าโปรไฟล์ทำให้เกิดความเสียหายต่อชื่อเสียงหรือข้อมูลส่วนบุคคล'
+      reason: 'ยื่นร้องเรียนเจาะจง 1 หน้าเว็บ ระบุว่าข้อความ รีวิว หรือโปรไฟล์ทำให้บุคคลหรือแบรนด์เสื่อมเสียชื่อเสียง'
     },
     {
       no: 3,
-      typeLabel: 'Defamation (หมิ่นประมาท / เสื่อมเสีย)',
-      badgeClass: 'bg-rose-100 text-rose-700 border-rose-200',
-      dateReceived: '18 ธ.ค. 2026 (18 Dec 2026)',
-      reportedToLumen: '18 ธ.ค. 2026 (วันเดียวกัน)',
-      country: 'ไม่ระบุในหน้าค้นหารวม (กลุ่ม Defamation เดือน ธ.ค.)',
-      accessNote: 'Lumen ล็อกฉบับเต็มเฉพาะบัญชีนักวิจัย (ดูผลจริงที่ Google Search Console)',
-      sender: '[REDACTED] (ระบบปิดบังชื่อผู้ร้อง)',
+      typeLabel: 'Defamation (หมิ่นประมาท / เสื่อมเสียชื่อเสียง)',
+      badgeClass: 'bg-rose-100 text-rose-800 border-rose-300',
+      dateReceived: '18 ธันวาคม 2026',
+      reportedToLumen: '18 ธันวาคม 2026',
+      country: 'ไม่เปิดเผยในหน้ารวม (กลุ่มคำร้องเดือน ธ.ค.)',
+      accessNote: 'Lumen ล็อกเนื้อหาฉบับเต็มเฉพาะบัญชีนักวิจัย',
+      sender: '[REDACTED]',
       recipient: 'Google LLC',
       urlCount: '2 URLs (https://firstmodelhub.com/[REDACTED])',
-      reason: 'คำร้องแจ้ง Google ให้ถอด 2 ลิงก์ออกจากผลการค้นหา ด้วยเหตุผลหมิ่นประมาท เสื่อมเสียชื่อเสียง หรือผู้ถูกพาดพิง/เจ้าตัวขอให้นำออก'
+      reason: 'ยื่นร้องเรียนขอให้ถอด 2 ลิงก์ออกจาก Google Search ในข้อหาหมิ่นประมาท / ผู้เสียหายขอให้นำข้อมูลออก'
     },
     {
       no: 2,
-      typeLabel: 'Defamation (หมิ่นประมาท / เสื่อมเสีย)',
-      badgeClass: 'bg-rose-100 text-rose-700 border-rose-200',
-      dateReceived: '17 ธ.ค. 2026 (17 Dec 2026)',
-      reportedToLumen: '17 ธ.ค. 2026 (วันเดียวกัน)',
-      country: 'ไม่ระบุในหน้าค้นหารวม (กลุ่ม Defamation เดือน ธ.ค.)',
-      accessNote: 'Lumen ล็อกฉบับเต็มเฉพาะบัญชีนักวิจัย (ดูผลจริงที่ Google Search Console)',
-      sender: '[REDACTED] (ระบบปิดบังชื่อผู้ร้อง)',
+      typeLabel: 'Defamation (หมิ่นประมาท / เสื่อมเสียชื่อเสียง)',
+      badgeClass: 'bg-rose-100 text-rose-800 border-rose-300',
+      dateReceived: '17 ธันวาคม 2026',
+      reportedToLumen: '17 ธันวาคม 2026',
+      country: 'ไม่เปิดเผยในหน้ารวม (กลุ่มคำร้องเดือน ธ.ค.)',
+      accessNote: 'Lumen ล็อกเนื้อหาฉบับเต็มเฉพาะบัญชีนักวิจัย',
+      sender: '[REDACTED]',
       recipient: 'Google LLC',
       urlCount: '2 URLs (https://firstmodelhub.com/[REDACTED])',
-      reason: 'คำร้องแจ้งหมิ่นประมาท/เสื่อมเสียชื่อเสียง ต่อเนื่องจากวันที่ 16 ธ.ค. มักเกิดจากเจ้าตัวขอเอาโปรไฟล์ออก โดนแอบอ้างรูป หรือรีวิวมีถ้อยคำกล่าวหารุนแรง'
+      reason: 'ยื่นร้องเรียนต่อเนื่องจากวันที่ 16 ธ.ค. ลักษณะสอดคล้องกับการร้องเรียนโปรไฟล์ที่ถูกแอบอ้าง หรือรีวิวที่โจมตีบุคคลรุนแรง'
     },
     {
       no: 1,
-      typeLabel: 'Defamation (หมิ่นประมาท / เสื่อมเสีย)',
-      badgeClass: 'bg-rose-100 text-rose-700 border-rose-200',
-      dateReceived: '16 ธ.ค. 2026 (16 Dec 2026)',
-      reportedToLumen: '17 ธ.ค. 2026 (17 Dec 2026)',
+      typeLabel: 'Defamation (หมิ่นประมาท / เสื่อมเสียชื่อเสียง)',
+      badgeClass: 'bg-rose-100 text-rose-800 border-rose-300',
+      dateReceived: '16 ธันวาคม 2026',
+      reportedToLumen: '17 ธันวาคม 2026',
       country: 'TH (ประเทศไทย — ยืนยันจากหน้าเคสจริง, Re: Unknown)',
       accessNote: 'ล็อกสิทธิ์เฉพาะนักวิจัย: "The full version of this notice is viewable only by users with a Lumen researcher credential."',
       sender: '[REDACTED] (Private, TH)',
       recipient: 'Google LLC',
       urlCount: '4 URLs (https://firstmodelhub.com/[REDACTED])',
-      reason: 'คำร้องชุดใหญ่สุดในกลุ่ม Defamation ส่งจากประเทศไทย (4 ลิงก์พร้อมกัน) แจ้งว่าข้อมูลหรือรีวิวทำให้เสื่อมเสียชื่อเสียง/หมิ่นประมาท โดย Lumen ปิดล็อกเนื้อหาฉบับเต็มไว้ และผลตรวจ Search Console ล่าสุดยังไม่พบการถอดหน้าเว็บ'
+      reason: 'คำร้องชุดใหญ่สุดในกลุ่ม Defamation (4 ลิงก์พร้อมกัน) ยืนยันว่าผู้ร้องส่งเรื่องจากประเทศไทย โดยระบบ Lumen ปิดล็อกคำอธิบายฉบับเต็มไว้'
     },
     {
       no: 6,
       typeLabel: 'DMCA (แจ้งละเมิดลิขสิทธิ์)',
-      badgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
-      dateReceived: '29 ก.ย. 2026 (29 Sep 2026)',
-      reportedToLumen: '30 ก.ย. 2026 (30 Sep 2026)',
+      badgeClass: 'bg-amber-100 text-amber-900 border-amber-300',
+      dateReceived: '29 กันยายน 2026',
+      reportedToLumen: '30 กันยายน 2026',
       country: 'ไม่ระบุในหน้าค้นหารวม',
-      accessNote: 'DMCA (Lumen แสดงเฉพาะวันที่ในหน้าสรุป / เช็กผลถอดจริงใน Search Console)',
+      accessNote: 'DMCA (Lumen แสดงเฉพาะวันที่ในหน้ารวม)',
       sender: 'Vivek Arora',
       recipient: 'Google LLC',
       urlCount: '1 URL (https://firstmodelhub.com/[REDACTED])',
-      reason: 'คำร้องแจ้งละเมิดลิขสิทธิ์ 1 หน้าเว็บ มักเกิดจากรูปภาพ งานกราฟิก หรือข้อความบนหน้านั้นไปตรงกับงานมีลิขสิทธิ์ หรือตัวแทนเจ้าของสิทธิ์ส่งคำร้องกวาดหลายเว็บไซต์'
+      reason: 'คำร้องแจ้งละเมิดลิขสิทธิ์ 1 หน้าเว็บ อาจเกิดจากรูปภาพ งานกราฟิก หรือข้อความที่ซ้ำกับงานมีลิขสิทธิ์ของเจ้าของเดิม'
     }
   ];
 
-  const casesHtml = cases.map((c) => `
-    <div class="p-2.5 rounded-xl bg-white border border-[#E8DDFF] space-y-1 shadow-sm">
-      <div class="flex items-center justify-between gap-2 flex-wrap">
-        <span class="font-extrabold text-[#1F1733]">เคส #${c.no}</span>
-        <span class="text-[10px] font-black px-2 py-0.5 rounded-full border ${c.badgeClass}">${Utils.escapeHtml(c.typeLabel)}</span>
+  const casesHtml = cases.map(c => `
+    <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+        <span class="font-black text-sm text-[#1F1733]">คำร้องฉบับที่ #${c.no}</span>
+        <span class="text-[11px] font-black px-2.5 py-1 rounded-full border ${c.badgeClass}">${Utils.escapeHtml(c.typeLabel)}</span>
       </div>
-      <div class="text-[11px] space-y-0.5 text-[#4B4263]">
-        <p>• <strong>วันที่ Google รับเรื่อง:</strong> ${Utils.escapeHtml(c.dateReceived)}</p>
-        <p>• <strong>วันที่บันทึกเข้า Lumen:</strong> ${Utils.escapeHtml(c.reportedToLumen)}</p>
-        <p>• <strong>ประเทศผู้ร้อง:</strong> <span class="font-bold text-[#1F1733]">${Utils.escapeHtml(c.country)}</span></p>
-        <p>• <strong>ผู้ร้องเรียน:</strong> ${Utils.escapeHtml(c.sender)} &rarr; <strong>ผู้รับ:</strong> ${Utils.escapeHtml(c.recipient)}</p>
-        <p>• <strong>จำนวนที่ถูกแจ้ง:</strong> <span class="font-bold text-[#1F1733]">${Utils.escapeHtml(c.urlCount)}</span></p>
-        <p>• <strong>สิทธิ์การเข้าถึงข้อมูล Lumen:</strong> <span class="text-[#685E7E]">${Utils.escapeHtml(c.accessNote)}</span></p>
-        <p class="pt-1 text-[11px] text-[#3D3358] bg-[#F8F5FF] p-2 rounded-lg border border-[#E8DDFF]">
-          <strong>สาเหตุ / รายละเอียด:</strong> ${Utils.escapeHtml(c.reason)}
-        </p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-slate-700">
+        <p><strong>วันที่ Google รับเรื่อง:</strong> ${Utils.escapeHtml(c.dateReceived)}</p>
+        <p><strong>วันที่เข้าระบบ Lumen:</strong> ${Utils.escapeHtml(c.reportedToLumen)}</p>
+        <p><strong>ประเทศผู้ร้องเรียน:</strong> <span class="font-bold text-[#1F1733]">${Utils.escapeHtml(c.country)}</span></p>
+        <p><strong>จำนวนลิงก์ที่ถูกแจ้ง:</strong> <span class="font-bold text-rose-700">${Utils.escapeHtml(c.urlCount)}</span></p>
+        <p><strong>ผู้ยื่นคำร้อง:</strong> ${Utils.escapeHtml(c.sender)}</p>
+        <p><strong>ผู้รับคำร้อง:</strong> ${Utils.escapeHtml(c.recipient)}</p>
+      </div>
+      <p class="text-[11px] text-slate-500"><strong>การเข้าถึงเอกสาร Lumen:</strong> ${Utils.escapeHtml(c.accessNote)}</p>
+      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800">
+        <strong>รายละเอียด / ข้อกล่าวหา:</strong> ${Utils.escapeHtml(c.reason)}
       </div>
     </div>
   `).join('');
 
-  const pendingAlertHtml = pendingReviews > 0
-    ? `
-      <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start gap-2">
-        <i class="fas fa-exclamation-triangle mt-0.5 text-amber-500"></i>
-        <div>
-          <strong>แจ้งเตือนงานแอดมินตอนนี้:</strong> มีรีวิวรอตรวจ <strong>${pendingReviews} รายการ</strong> (และโปรไฟล์ที่ปิดซ่อนอยู่ <strong>${hiddenProfiles} รายการ</strong>) กรุณาตรวจคำหยาบ/การพาดพิงก่อนกดอนุมัติทุกครั้ง
-        </div>
-      </div>
-    `
-    : `
-      <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-start gap-2">
-        <i class="fas fa-check-circle mt-0.5 text-emerald-600"></i>
-        <div>
-          <strong>สถานะรีวิวค้างตอนนี้:</strong> ไม่มีรีวิวรอตรวจค้าง (โปรไฟล์ที่ปิดซ่อนอยู่ตอนนี้ <strong>${hiddenProfiles} รายการ</strong>)
-        </div>
-      </div>
-    `;
-
-  UI.showModal({
-    title: '🛡️ คู่มือ &amp; กฎแจ้งลบ (Lumen)',
-    message: `
-      <div class="max-h-[60vh] overflow-y-auto pr-1.5 space-y-3 text-xs text-[#3D3358] leading-relaxed">
-        ${readBannerHtml}
-        ${pendingAlertHtml}
-
-        <div class="p-3 rounded-xl bg-emerald-50/80 border border-emerald-200 space-y-1.5">
-          <p class="font-extrabold text-emerald-800 flex items-center gap-1.5">
-            <i class="fas fa-shield-alt"></i> สถานะจริงใน Google Search Console (ตรวจล่าสุด 31 ธ.ค. 2026)
-          </p>
-          <p>• <strong>ผลตรวจโดเมน firstmodelhub.com:</strong> <span class="font-extrabold text-emerald-700">ปกติ ปลอดภัยดี ไม่พบปัญหา</span> (ไม่พบแจ้งเตือนลบหน้าเว็บ และ Manual Actions ไม่พบปัญหา)</p>
-          <p class="text-[11px] text-emerald-900">• <strong>ทำไมใน Lumen มี 6 ฉบับ แต่เว็บไม่เป็นไร?</strong> เพราะ Google ส่งสำเนาคำร้องทุกฉบับเข้า Lumen แม้คำร้องนั้น Google จะ<strong>ปฏิเสธไม่ยอมลบให้</strong> หรือเป็น URL ที่ไม่ได้กระทบดัชนีเว็บหลักก็ตาม</p>
-        </div>
-
-        <div class="p-3 rounded-xl bg-[#F8F5FF] border border-[#E8DDFF] space-y-1.5">
-          <p class="font-extrabold text-[#6A3DFF] flex items-center gap-1.5">
-            <i class="fas fa-info-circle"></i> สรุปข้อมูล Lumen &amp; ข้อจำกัดการดูรายละเอียด
-          </p>
-          <p>• <strong>รวมทั้งหมดที่พบ:</strong> <strong>6 ฉบับ</strong> (รวม <strong>12 รายการ URL</strong> &mdash; <strong>Defamation 5 ฉบับ / 11 URLs</strong> และ <strong>DMCA 1 ฉบับ / 1 URL</strong>)</p>
-          <p>• <strong>ข้อจำกัดสำคัญของ Lumen:</strong> คำร้องประเภท <strong>Defamation</strong> จะล็อกรายละเอียดฉบับเต็มไว้ให้ดูได้เฉพาะบัญชีนักวิจัย (<em>"viewable only by users with a Lumen researcher credential"</em>) และจากเคสวันที่ 16 ธ.ค. 2026 ยืนยันได้ว่าผู้ร้องส่งมาจาก <strong>ประเทศไทย (TH 🇹🇭)</strong></p>
-        </div>
-
-        <div class="space-y-2">
-          <p class="font-extrabold text-[#1F1733] flex items-center gap-1.5 px-1">
-            <i class="fas fa-list-ul text-[#6A3DFF]"></i> รายละเอียดคำร้องทั้งหมด 6 ฉบับ (เรียงจากล่าสุด)
-          </p>
-          ${casesHtml}
-        </div>
-
-        <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200 space-y-1.5">
-          <p class="font-extrabold text-rose-700 flex items-center gap-1.5">
-            <i class="fas fa-gavel"></i> วิธีปฏิบัติของแอดมิน: ป้องกัน Defamation (จากไทย 5/6 เคส)
-          </p>
-          <p>• <strong>1. ก่อนกดอนุมัติรีวิว:</strong> อ่านทุกข้อความให้ละเอียด <span class="text-rose-700 font-bold">ห้ามอนุมัติ</span> รีวิวที่มีคำด่าทอหยาบคาย, ใส่ร้าย, กล่าวหาลอยๆ โดยไม่มีหลักฐาน, หรือเปิดเผยข้อมูลส่วนตัว (ชื่อจริง, เบอร์โทร, ที่อยู่, เลขบัญชี ฯลฯ)</p>
-          <p>• <strong>2. ก่อนเพิ่ม/แก้ไขโปรไฟล์:</strong> ตรวจสอบว่ารูปและข้อมูลมาจากเจ้าตัวจริง ห้ามนำรูปผู้อื่นมาแอบอ้างลงเว็บ</p>
-          <p>• <strong>3. เมื่อเจ้าตัว/เจ้าของรูปติดต่อขอเอาออก:</strong> ให้รีบกด <strong>&ldquo;ปิดแสดงผล (ซ่อน)&rdquo;</strong> ที่โปรไฟล์นั้นทันที เพื่อตัดปัญหาความเสี่ยงทางกฎหมาย</p>
-        </div>
-
-        <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1.5">
-          <p class="font-extrabold text-amber-800 flex items-center gap-1.5">
-            <i class="fas fa-copyright"></i> วิธีปฏิบัติของแอดมิน: ป้องกัน DMCA (ลิขสิทธิ์ 1/6 เคส)
-          </p>
-          <p>• <strong>ห้ามก๊อปของเว็บอื่นมาใช้:</strong> ทั้งโลโก้, ไอคอน, ชื่อแบรนด์, ชื่อระดับสมาชิกเฉพาะของแพลตฟอร์มอื่น รวมถึงข้อความและรูปที่มีลิขสิทธิ์</p>
-          <p>• <strong>ห้ามเปลี่ยน URL หนีเพื่อลงซ้ำ:</strong> หากมีเนื้อหาที่มีปัญหาลิขสิทธิ์ ห้ามย้ายลิงก์แล้วอัปโหลดซ้ำเด็ดขาด</p>
-        </div>
-
-        <div class="p-3 rounded-xl bg-sky-50/80 border border-sky-200 space-y-2">
-          <p class="font-extrabold text-sky-900 flex items-center gap-1.5">
-            <i class="fas fa-search"></i> วิธีเช็กว่าโดนถอดจริงไหม (4 จุดใน Google Search Console)
-          </p>
-          <div class="text-[11px] text-sky-950 space-y-1">
-            <p>1. <strong>รูปกระดิ่ง 🔔 (Messages):</strong> เช็กข้อความแจ้งเตือน <em>Notice of removal / DMCA removal</em> (จะเห็น URL เต็ม)</p>
-            <p>2. <strong>การจัดทำดัชนี &rarr; หน้าเว็บ (Pages):</strong> ดูหัวข้อ <em>สาเหตุที่หน้าไม่ได้รับการจัดทำดัชนี</em> ว่ามีแถว <em>&ldquo;หน้าเว็บถูกนำออกเนื่องจากมีข้อร้องเรียนทางกฎหมาย&rdquo;</em> หรือไม่</p>
-            <p>3. <strong>การดำเนินการโดยเจ้าหน้าที่ (Manual Actions):</strong> ต้องขึ้น <em>&ldquo;ไม่พบปัญหา&rdquo;</em> (ยืนยันว่าเว็บไม่โดนแบนภาพรวม)</p>
-            <p>4. <strong>การจัดทำดัชนี &rarr; การนำออก (Removals):</strong> เช็กคำขอนำออกจากผลค้นหาเพิ่มเติม</p>
+  DOM.viewContent.innerHTML = `
+    <div class="space-y-6 animate-slide-up max-w-6xl mx-auto pb-10">
+      <div class="rounded-2xl bg-gradient-to-r from-[#1F1733] via-[#3B1326] to-[#57122B] text-white p-5 sm:p-7 shadow-xl border border-rose-500/40">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="space-y-2 max-w-3xl">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-200 text-[11px] font-black tracking-wide">
+              <span class="w-2 h-2 rounded-full bg-rose-400 animate-ping"></span>
+              INCIDENT &amp; RISK REPORT • เหตุการณ์สำคัญของเว็บไซต์
+            </div>
+            <h2 class="text-xl sm:text-2xl font-black tracking-tight">รายงานการโดนแจ้งร้องเรียนเว็บไซต์ (Google / Lumen)</h2>
+            <p class="text-xs sm:text-sm text-rose-100/90 leading-relaxed">
+              โดเมน <strong>firstmodelhub.com</strong> ตรวจพบคำร้องทางกฎหมายที่ถูกยื่นถึง Google รวม <strong>6 ฉบับ (12 รายการ URL)</strong> ในฐานข้อมูล Lumen
+              โดยเฉพาะช่วง <strong>16–24 ธันวาคม 2026</strong> มีการยื่นข้อหา <strong>หมิ่นประมาท (Defamation) จากประเทศไทยต่อเนื่อง 5 ฉบับ</strong>
+              ทีมผู้ดูแลทุกคนต้องตรวจสอบเนื้อหา รีวิว และโปรไฟล์อย่างเข้มงวด เพื่อไม่ให้เกิดความเสียหายต่อหน้าเว็บและอันดับค้นหาของระบบ
+            </p>
           </div>
-          <a href="https://lumendatabase.org/notices/search?term=firstmodelhub.com" target="_blank" rel="noopener noreferrer" class="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-white border border-sky-300 text-sky-800 font-extrabold hover:bg-sky-100 transition shadow-sm">
-            <i class="fas fa-external-link-alt"></i> เปิดเช็กรายการ Lumen (firstmodelhub.com)
+          <div class="bg-black/25 border border-white/15 rounded-xl p-3.5 text-xs space-y-1 min-w-[220px]">
+            <p class="text-rose-200 font-bold">ข้อมูลอ้างอิงเหตุการณ์</p>
+            <p>• เคสทั้งหมด: <strong>6 ฉบับ (12 URLs)</strong></p>
+            <p>• Defamation: <strong>5 ฉบับ (11 URLs)</strong></p>
+            <p>• DMCA ลิขสิทธิ์: <strong>1 ฉบับ (1 URL)</strong></p>
+            <p>• โปรไฟล์ซ่อนอยู่ตอนนี้: <strong>${hiddenProfiles.length} รายการ</strong></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card-surface p-5 border-l-4 border-l-rose-600 space-y-2.5">
+          <h3 class="text-sm sm:text-base font-black text-rose-800 flex items-center gap-2">
+            <i class="fas fa-exclamation-triangle"></i> 1. สถานะคำร้องในระบบ Lumen (ความเสี่ยงที่ตรวจพบ)
+          </h3>
+          <p class="text-xs text-slate-700 leading-relaxed">
+            • <strong>ช่วงเวลาเกิดเหตุล่าสุด:</strong> 16, 17, 18, 22 และ 24 ธ.ค. 2026 (รวม 5 ฉบับติดกันภายใน 9 วัน) โดยเคสวันที่ 16 ธ.ค. ระบุประเทศผู้ร้องเป็น <strong>TH 🇹🇭</strong>
+          </p>
+          <p class="text-xs text-slate-700 leading-relaxed">
+            • <strong>ข้อจำกัดการอ่านรายละเอียด:</strong> คำร้องประเภท <strong>Defamation</strong> ใน Lumen ถูกจำกัดสิทธิ์ไว้เฉพาะบัญชีนักวิจัย (<em>Lumen researcher credential</em>) จึงไม่สามารถเปิดอ่านชื่อผู้แจ้งและลิงก์เต็มจากหน้าสาธารณะของ Lumen ได้
+          </p>
+          <p class="text-xs text-slate-700 leading-relaxed">
+            • <strong>ผลกระทบหากไม่ระวัง:</strong> หาก Google พิจารณาว่ามีมูลความจริง หน้า URL ที่ถูกร้องเรียนจะถูกถอดออกจากผลการค้นหา Google Search (De-index) ทันที และอาจนำไปสู่การร้องเรียนซ้ำไปยังผู้ให้บริการโฮสต์หรือกฎหมายได้
+          </p>
+        </div>
+
+        <div class="card-surface p-5 border-l-4 border-l-slate-700 space-y-2.5">
+          <h3 class="text-sm sm:text-base font-black text-[#1F1733] flex items-center gap-2">
+            <i class="fas fa-search"></i> 2. ผลตรวจสอบใน Google Search Console (31 ธ.ค. 2026)
+          </h3>
+          <p class="text-xs text-slate-700 leading-relaxed">
+            • <strong>ผลการตรวจโดเมน sc-domain:firstmodelhub.com:</strong> ปัจจุบันยังไม่พบข้อความแจ้งเตือนถอดหน้าเว็บในกล่องข้อความ, รายงาน Pages ยังไม่พบแถว <em>&ldquo;หน้าเว็บถูกนำออกเนื่องจากมีข้อร้องเรียนทางกฎหมาย&rdquo;</em>, และ Manual Actions ยังไม่พบปัญหา
+          </p>
+          <p class="text-xs text-rose-800 bg-rose-50 border border-rose-200 p-2.5 rounded-xl leading-relaxed font-semibold">
+            <strong>ข้อควรระวัง:</strong> การที่ Search Console ยังไม่ขึ้นแจ้งลบในวันนี้ ไม่ได้แปลว่าจะนิ่งนอนใจได้ (Google อาจปฏิเสธคำร้องก่อนหน้า หรืออยู่ระหว่างการตรวจสอบ หรือผู้ร้องกำลังยื่นซ้ำ) จำเป็นต้องตรวจเช็กทั้งฝั่งรีวิวและฝั่งโปรไฟล์ให้รัดกุมทันที
+          </p>
+        </div>
+      </div>
+
+      <div class="card-surface p-5 border border-rose-200 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200">
+          <div>
+            <h3 class="text-base sm:text-lg font-black text-[#1F1733] flex items-center gap-2">
+              <i class="fas fa-microscope text-rose-600"></i> 3. ผลสแกนรีวิวจริงในระบบ (เช็กว่ามีปัญหาจริง หรือ โดนแกล้ง)
+            </h3>
+            <p class="text-xs text-slate-600 mt-0.5">ดึงข้อมูลสดจากตาราง <code>profile_reviews</code> เพื่อหาคำด่าทอ, ข้อมูลส่วนตัวหลุด, คะแนนต่ำ, รีวิวไม่ยืนยันนัดพบ และช่วงวันที่ตรงกับ Lumen</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="btn-rescan-reviews-risk" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold border border-slate-300 transition">
+              <i class="fas fa-sync-alt mr-1"></i> สแกนใหม่
+            </button>
+            <button type="button" onclick="jumpToAdminView('reviews-management-container')" class="px-3.5 py-2 rounded-xl bg-[#6A3DFF] hover:brightness-110 text-white text-xs font-extrabold shadow transition">
+              <i class="fas fa-star mr-1"></i> ไปหน้าจัดการรีวิวเต็ม
+            </button>
+          </div>
+        </div>
+        <div id="complaint-review-scan-box" class="space-y-4">
+          <div class="flex justify-center p-8"><div class="loader-lg"></div></div>
+        </div>
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-base sm:text-lg font-black text-[#1F1733] flex items-center gap-2">
+            <i class="fas fa-file-alt text-rose-600"></i> 4. บันทึกคำร้องทั้งหมด 6 ฉบับจากฐานข้อมูล Lumen
+          </h3>
+          <a href="https://lumendatabase.org/notices/search?term=firstmodelhub.com" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-slate-800 text-xs font-extrabold hover:bg-slate-50 transition shadow-sm">
+            <i class="fas fa-external-link-alt mr-1"></i> เปิดดูหน้าเว็บ Lumen จริง
           </a>
         </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          ${casesHtml}
+        </div>
       </div>
-    `,
-    confirmText: 'รับทราบ',
-    cancelText: 'ปิด',
-    isDestructive: false,
-    onConfirm: () => {
-      try { localStorage.setItem('fmh_lumen_guide_read_v2', new Date().toISOString()); } catch (_) {}
-      if (typeof window.updateComplianceMenuStatus === 'function') {
-        window.updateComplianceMenuStatus();
-      }
-    }
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card-surface p-5 space-y-2.5">
+          <h3 class="text-sm sm:text-base font-black text-[#1F1733] flex items-center gap-2">
+            <i class="fas fa-clipboard-check text-rose-600"></i> 5. มาตรการปฏิบัติบังคับสำหรับผู้ดูแลระบบทุกคน
+          </h3>
+          <ul class="text-xs text-slate-700 space-y-2 leading-relaxed">
+            <li>• <strong>การอนุมัติรีวิว:</strong> ห้ามกด &ldquo;อนุมัติทั้งหมด&rdquo; โดยไม่อ่านเด็ดขาด — ห้ามปล่อยผ่านรีวิวที่มีคำหยาบคาย, กล่าวหาโจมตีบุคคล (เช่น โกง/โรค/ประจาน) หรือมีข้อมูลส่วนตัว (เบอร์โทร, ชื่อจริง, ที่อยู่, เลขบัญชี)</li>
+            <li>• <strong>การตรวจรับโปรไฟล์:</strong> ตรวจสอบรูปภาพและรายละเอียดให้แน่ใจว่าเจ้าของตัวยินยอมจริง ห้ามนำภาพบุคคลอื่นมาแอบอ้าง</li>
+            <li>• <strong>การก๊อปปี้ข้ามแพลตฟอร์ม:</strong> ห้ามนำโลโก้, ชื่อแบรนด์, ชื่อระดับสมาชิก หรือข้อความของเว็บไซต์อื่นมาใช้งาน (เสี่ยงโดน DMCA)</li>
+            <li>• <strong>เมื่อมีการติดต่อขอเอาออก / ร้องเรียน:</strong> ให้กด <strong>&ldquo;ปิดแสดงผล (ซ่อน)&rdquo;</strong> ที่โปรไฟล์นั้นทันที และแจ้งเจ้าของระบบให้ทราบ</li>
+          </ul>
+        </div>
+
+        <div class="card-surface p-5 space-y-2.5">
+          <h3 class="text-sm sm:text-base font-black text-[#1F1733] flex items-center gap-2">
+            <i class="fas fa-tasks text-[#6A3DFF]"></i> 6. จุดตรวจสอบใน Google Search Console (เช็กประจำ)
+          </h3>
+          <ul class="text-xs text-slate-700 space-y-2 leading-relaxed">
+            <li>• <strong>1. กล่องข้อความ (รูปกระดิ่ง 🔔):</strong> ตรวจว่ามีหนังสือแจ้งถอด URL (<em>Notice of removal / DMCA removal</em>) เข้ามาหรือไม่ (จะแสดง URL เต็มที่โดนถอด)</li>
+            <li>• <strong>2. การจัดทำดัชนี &rarr; หน้าเว็บ (Pages):</strong> ตรวจหัวข้อ <em>สาเหตุที่หน้าไม่ได้รับการจัดทำดัชนี</em> ว่ามีแถว <em>&ldquo;หน้าเว็บถูกนำออกเนื่องจากมีข้อร้องเรียนทางกฎหมาย&rdquo;</em> หรือไม่</li>
+            <li>• <strong>3. การดำเนินการโดยเจ้าหน้าที่ (Manual Actions):</strong> ต้องเป็น <em>&ldquo;ไม่พบปัญหา&rdquo;</em> (ไม่โดนแบนภาพรวม)</li>
+            <li>• <strong>4. การจัดทำดัชนี &rarr; การนำออก (Removals):</strong> ตรวจรายการขอนำออกจาก Google Search</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card-surface p-5 border-2 ${ackData?.at ? 'border-emerald-300 bg-emerald-50/50' : 'border-rose-400 bg-rose-50/60'} flex flex-wrap items-center justify-between gap-4">
+        <div class="space-y-1 text-xs">
+          <p class="font-black text-sm text-[#1F1733]">การยืนยันการรับทราบรายงานเหตุการณ์ร้องเรียน</p>
+          <p class="text-slate-700">
+            บัญชีผู้ใช้งาน: <strong>${Utils.escapeHtml(AppState.currentUser?.email || '-')}</strong> •
+            ${ackData?.at
+              ? `<span class="text-emerald-700 font-bold">รับทราบแล้วเมื่อ ${Utils.escapeHtml(new Date(ackData.at).toLocaleString('th-TH'))}</span>`
+              : `<span class="text-rose-700 font-bold">ยังไม่ได้กดยืนยันการรับทราบรายงานฉบับนี้</span>`}
+          </p>
+        </div>
+        <button type="button" id="btn-ack-complaint-report" class="w-full sm:w-auto px-5 py-3 rounded-xl font-black text-xs sm:text-sm shadow-md transition ${ackData?.at ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-rose-600 hover:bg-rose-700 text-white'}">
+          <i class="fas fa-check-double mr-1.5"></i> ${ackData?.at ? 'รับทราบแล้ว (กดยืนยันซ้ำ)' : 'ข้าพเจ้าได้อ่านและรับทราบรายงานนี้แล้ว'}
+        </button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('btn-ack-complaint-report')?.addEventListener('click', () => {
+    try {
+      localStorage.setItem('fmh_complaint_ack_v1', JSON.stringify({
+        at: new Date().toISOString(),
+        user: AppState.currentUser?.email || 'admin'
+      }));
+    } catch (_) {}
+    AdminSoundEffects.playSuccessBoom();
+    UI.showToast('บันทึกการรับทราบรายงานเรียบร้อยแล้ว', 'success', 3000);
+    if (typeof window.updateComplianceMenuStatus === 'function') window.updateComplianceMenuStatus();
+    Controller.renderComplaintsReportContainer();
   });
+
+  const runReviewAudit = async () => {
+    const box = document.getElementById('complaint-review-scan-box');
+    if (!box) return;
+    box.innerHTML = `<div class="flex justify-center p-8"><div class="loader-lg"></div></div>`;
+
+    const { data: rows, error } = await supabase
+      .from('profile_reviews')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(200);
+
+    if (error) {
+      box.innerHTML = `<div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">โหลดข้อมูลรีวิวเพื่อสแกนไม่สำเร็จ: ${Utils.escapeHtml(error.message)}</div>`;
+      return;
+    }
+
+    const reviews = rows || [];
+    const profileMap = new Map((AppState.allProfiles || []).map(p => [String(p.id), p]));
+    const riskKeywords = [
+      'โกง', 'มิจฉาชีพ', 'หลอกลวง', 'หลอก', 'ขโมย', 'ลักทรัพย์', 'ไม่ตรงปก', 'ปลอม', 'แอบอ้าง',
+      'ประจาน', 'แจ้งความ', 'ตำรวจ', 'ฟ้อง', 'โรค', 'ติดเชื้อ', 'เอดส์', 'หนองใน', 'ซิฟิลิส',
+      'สกปรก', 'เหม็น', 'ทุเรศ', 'ห่วย', 'เสียเงินฟรี', 'ตอแหล', 'เหี้ย', 'สัส', 'ควย', 'จัญไร',
+      'ระยำ', 'สถุน', 'อีดอก', 'แรด', 'หนีงาน', 'เบี้ยว'
+    ];
+    const phoneRe = /(0[689]\d[\s-]?\d{3}[\s-]?\d{4})|(\+?66[\s-]?\d{8,9})/;
+    const digitsRe = /\b\d{10,13}\b/;
+    const contactRe = /(https?:\/\/|line\.me|@[a-z0-9._-]{3,}|ไอดีไลน์|แอดไลน์|facebook\.com|instagram\.com|tiktok\.com)/i;
+
+    const profCounts = new Map();
+    reviews.forEach(r => {
+      const k = String(r.profile_id || '');
+      if (Number(r.rating || 5) <= 2 || !r.is_verified_booking) {
+        profCounts.set(k, (profCounts.get(k) || 0) + 1);
+      }
+    });
+
+    const analyzed = reviews.map(r => {
+      const text = `${r.reviewer_name || ''} ${r.comment || ''}`;
+      const flags = [];
+      const hitWords = riskKeywords.filter(w => text.includes(w));
+      if (hitWords.length > 0) flags.push({ level: 'high', label: `คำเสี่ยง: ${hitWords.slice(0, 4).join(', ')}` });
+      if (phoneRe.test(text) || digitsRe.test(text)) flags.push({ level: 'high', label: 'พบตัวเลขคล้ายเบอร์โทร/บัญชี' });
+      if (contactRe.test(text)) flags.push({ level: 'high', label: 'พบลิงก์/ช่องทางติดต่อส่วนบุคคล' });
+      if (r.moderation_reason) flags.push({ level: 'high', label: `ธงระบบ: ${r.moderation_reason}` });
+      if (Number(r.rating || 5) <= 2) flags.push({ level: 'high', label: `คะแนนต่ำ (${r.rating} ดาว)` });
+      if (!r.is_verified_booking) flags.push({ level: 'warn', label: 'ยังไม่ยืนยันนัดพบจริง' });
+
+      const dt = r.created_at ? new Date(r.created_at) : null;
+      const isDec2026 = dt && dt.getFullYear() === 2026 && dt.getMonth() === 11;
+      if (isDec2026) flags.push({ level: 'info', label: 'โพสต์ช่วง ธ.ค. 2026 (ช่วงเดียวกับ Lumen)' });
+
+      const highCount = flags.filter(f => f.level === 'high').length;
+      const isFlagged = highCount > 0 || (isDec2026 && !r.is_verified_booking);
+      return { r, flags, highCount, isFlagged, isDec2026 };
+    });
+
+    const flagged = analyzed.filter(x => x.isFlagged);
+    const highContentRisk = analyzed.filter(x => x.highCount > 0);
+    const decList = analyzed.filter(x => x.isDec2026);
+    const lowRating = analyzed.filter(x => Number(x.r.rating || 5) <= 2);
+    const unverified = analyzed.filter(x => !x.r.is_verified_booking);
+
+    const diagnosisHtml = highContentRisk.length > 0
+      ? `
+        <div class="p-4 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 space-y-1">
+          <p class="font-black text-xs sm:text-sm flex items-center gap-2">
+            <i class="fas fa-exclamation-circle text-rose-600"></i>
+            สรุปผลวิเคราะห์: พบรีวิวความเสี่ยงด้านเนื้อหา ${highContentRisk.length} รายการ (อาจมีปัญหาจริง)
+          </p>
+          <p class="text-xs leading-relaxed">
+            ระบบตรวจพบรีวิวที่มีคำกล่าวหา/คำรุนแรง, ข้อมูลติดต่อส่วนบุคคล, คะแนน 1–2 ดาว หรือธงเตือนจากระบบ
+            ควรตรวจข้อความด้านล่างทันที หากพบว่าเป็นการโจมตีโดยไม่มีหลักฐานหรือเสี่ยงหมิ่นประมาท ให้กด <strong>&ldquo;ซ่อนออกจากหน้าเว็บ&rdquo;</strong> ทันที
+          </p>
+        </div>
+      `
+      : `
+        <div class="p-4 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 space-y-1">
+          <p class="font-black text-xs sm:text-sm flex items-center gap-2">
+            <i class="fas fa-user-shield text-amber-600"></i>
+            สรุปผลวิเคราะห์: รีวิวทั้งหมด ${reviews.length} รายการ ไม่พบคำด่าทอหรือข้อมูลส่วนตัวหลุดอย่างชัดเจน
+          </p>
+          <p class="text-xs leading-relaxed">
+            ไม่พบรีวิว 1–2 ดาวหรือถ้อยคำหมิ่นประมาทชัดเจนในตารางรีวิว — แนวโน้มของคำร้อง Defamation ทั้ง 5 ฉบับใน Lumen จึงน่าจะเกิดจาก <strong>ฝั่งหน้าโปรไฟล์ (เช่น เจ้าตัว/เจ้าของรูปติดต่อขอให้นำออก หรือโดนแอบอ้างรูป)</strong> หรือ <strong>มีผู้ไม่หวังดีจงใจยิงคำร้องกลั่นแกล้งเว็บไซต์</strong>
+            (แนะนำให้ตรวจสอบรีวิวช่วง ธ.ค. 2026 และโปรไฟล์ที่เพิ่ม/แก้ไขช่วงนั้นประกอบเพิ่มเติม)
+          </p>
+        </div>
+      `;
+
+    let activeTab = highContentRisk.length > 0 || flagged.length > 0 ? 'flagged' : (decList.length > 0 ? 'dec' : 'all');
+
+    const renderScanCards = () => {
+      const targetList = activeTab === 'flagged' ? flagged : (activeTab === 'dec' ? decList : analyzed);
+      const listContainer = document.getElementById('scan-review-cards');
+      if (!listContainer) return;
+
+      if (targetList.length === 0) {
+        listContainer.innerHTML = `<div class="p-6 text-center text-xs font-bold text-slate-500 bg-slate-50 rounded-xl border border-slate-200">ไม่พบรายการรีวิวในหมวดที่เลือก</div>`;
+        return;
+      }
+
+      listContainer.innerHTML = targetList.map(({ r, flags, highCount }) => {
+        const prof = profileMap.get(String(r.profile_id));
+        const pName = prof ? `น้อง${prof.name}` : `Profile #${r.profile_id}`;
+        const stBadge = {
+          pending: '<span class="bg-amber-100 text-amber-800 border border-amber-300 px-2 py-0.5 rounded-full text-[10px] font-black">⏳ รออนุมัติ</span>',
+          approved: '<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 px-2 py-0.5 rounded-full text-[10px] font-black">✅ แสดงบนเว็บอยู่</span>',
+          rejected: '<span class="bg-slate-200 text-slate-700 border border-slate-300 px-2 py-0.5 rounded-full text-[10px] font-black">🙈 ซ่อนอยู่แล้ว</span>'
+        }[r.status] || '';
+        const stars = '★'.repeat(Math.min(5, Math.max(1, Number(r.rating) || 5)));
+
+        return `
+          <div class="p-3.5 rounded-xl border ${highCount > 0 ? 'bg-rose-50/70 border-rose-300' : 'bg-slate-50 border-slate-200'} space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-black text-xs text-[#1F1733]">${Utils.escapeHtml(pName)}</span>
+                ${stBadge}
+                ${r.is_verified_booking
+                  ? '<span class="bg-emerald-600 text-white px-2 py-0.5 rounded-full text-[10px] font-bold">✓ นัดพบจริง</span>'
+                  : '<span class="bg-slate-600 text-white px-2 py-0.5 rounded-full text-[10px] font-bold">ยังไม่ยืนยันนัดพบ</span>'}
+              </div>
+              <span class="text-amber-500 text-xs font-black">${stars} (${Number(r.rating) || 5}/5)</span>
+            </div>
+            <div class="text-[11px] text-slate-600 font-bold">
+              ผู้รีวิว: ${Utils.escapeHtml(r.reviewer_name || 'ไม่ระบุชื่อ')} • วันที่: ${r.created_at ? new Date(r.created_at).toLocaleString('th-TH') : '-'}
+            </div>
+            <p class="text-xs text-[#1F1733] bg-white p-2.5 rounded-lg border border-slate-200 whitespace-pre-wrap">${Utils.escapeHtml(r.comment || '(ไม่มีข้อความ)')}</p>
+            ${flags.length ? `
+              <div class="flex flex-wrap gap-1.5">
+                ${flags.map(f => `<span class="px-2 py-0.5 rounded-full text-[10px] font-black border ${f.level === 'high' ? 'bg-rose-600 text-white border-rose-700' : (f.level === 'warn' ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-sky-100 text-sky-900 border-sky-300')}">${Utils.escapeHtml(f.label)}</span>`).join('')}
+              </div>
+            ` : ''}
+            ${r.status !== 'rejected' ? `
+              <div class="pt-1 flex justify-end">
+                <button type="button" class="scan-hide-rev-btn px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-extrabold transition" data-id="${r.id}">
+                  <i class="fas fa-eye-slash mr-1"></i> ซ่อนรีวิวนี้ออกจากหน้าเว็บทันที
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      listContainer.querySelectorAll('.scan-hide-rev-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const rid = btn.dataset.id;
+          const { error: uErr } = await supabase
+            .from('profile_reviews')
+            .update({ status: 'rejected', moderation_reason: 'ซ่อนจากการตรวจสอบความเสี่ยงร้องเรียน' })
+            .eq('id', rid);
+          if (uErr) return UI.showToast(uErr.message, 'error');
+          if (typeof Controller.purgeLiveWebCache === 'function') void Controller.purgeLiveWebCache(true);
+          AdminSoundEffects.playSuccessBoom();
+          UI.showToast('ซ่อนรีวิวเรียบร้อยแล้ว', 'success');
+          await Controller.refreshAllBadges(false);
+          await runReviewAudit();
+        });
+      });
+    };
+
+    box.innerHTML = `
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="text-[11px] text-slate-600 font-bold">รีวิวทั้งหมด</p>
+          <p class="text-xl font-black text-[#1F1733]">${reviews.length}</p>
+        </div>
+        <div class="p-3 rounded-xl ${highContentRisk.length > 0 ? 'bg-rose-50 border-rose-300' : 'bg-emerald-50 border-emerald-200'} border">
+          <p class="text-[11px] font-bold ${highContentRisk.length > 0 ? 'text-rose-700' : 'text-emerald-700'}">เสี่ยงด้านเนื้อหา</p>
+          <p class="text-xl font-black ${highContentRisk.length > 0 ? 'text-rose-700' : 'text-emerald-700'}">${highContentRisk.length}</p>
+        </div>
+        <div class="p-3 rounded-xl bg-sky-50 border border-sky-200">
+          <p class="text-[11px] text-sky-800 font-bold">โพสต์ ธ.ค. 2026</p>
+          <p class="text-xl font-black text-sky-900">${decList.length}</p>
+        </div>
+        <div class="p-3 rounded-xl ${lowRating.length > 0 ? 'bg-amber-50 border-amber-300' : 'bg-slate-50 border-slate-200'} border">
+          <p class="text-[11px] text-slate-600 font-bold">คะแนน 1–2 ดาว</p>
+          <p class="text-xl font-black text-[#1F1733]">${lowRating.length}</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 col-span-2 sm:col-span-1">
+          <p class="text-[11px] text-slate-600 font-bold">ไม่ยืนยันนัดพบ</p>
+          <p class="text-xl font-black text-[#1F1733]">${unverified.length}</p>
+        </div>
+      </div>
+
+      ${diagnosisHtml}
+
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="scan-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold ${activeTab === 'flagged' ? 'bg-rose-600 text-white shadow' : 'bg-slate-100 text-slate-700 border border-slate-300'}" data-tab="flagged">⚠️ พบธง/เสี่ยง (${flagged.length})</button>
+        <button type="button" class="scan-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold ${activeTab === 'dec' ? 'bg-rose-600 text-white shadow' : 'bg-slate-100 text-slate-700 border border-slate-300'}" data-tab="dec">📅 ช่วง ธ.ค. 2026 (${decList.length})</button>
+        <button type="button" class="scan-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold ${activeTab === 'all' ? 'bg-rose-600 text-white shadow' : 'bg-slate-100 text-slate-700 border border-slate-300'}" data-tab="all">📋 รีวิวทั้งหมด (${reviews.length})</button>
+      </div>
+
+      <div id="scan-review-cards" class="space-y-2.5"></div>
+    `;
+
+    box.querySelectorAll('.scan-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        box.querySelectorAll('.scan-tab-btn').forEach(b => {
+          b.className = b === btn
+            ? 'scan-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-rose-600 text-white shadow'
+            : 'scan-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-slate-100 text-slate-700 border border-slate-300';
+        });
+        renderScanCards();
+      });
+    });
+
+    renderScanCards();
+  };
+
+  document.getElementById('btn-rescan-reviews-risk')?.addEventListener('click', () => {
+    AdminSoundEffects.playPop();
+    void runReviewAudit();
+  });
+
+  await runReviewAudit();
+  if (typeof window.updateComplianceMenuStatus === 'function') window.updateComplianceMenuStatus();
 };
 
 if (!window._complianceBadgeHooked) {
