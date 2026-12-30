@@ -675,6 +675,67 @@
   transform: translateY(-2px);
   box-shadow: 0 14px 32px rgba(106, 61, 255, 0.13);
 }
+/* ===== Quick Filter Pills & Hidden Card States ===== */
+.qf-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  border: 1.5px solid var(--color-border);
+  background: #FFFFFF;
+  color: #4B4263;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.qf-pill:hover {
+  border-color: var(--main);
+  background: #F3EDFF;
+  color: var(--deep);
+}
+.qf-pill.qf-pill-active {
+  background: linear-gradient(90deg, var(--deep), var(--accent-pink));
+  color: #FFFFFF;
+  border-color: transparent;
+  box-shadow: 0 5px 14px rgba(106, 61, 255, 0.25);
+}
+.qf-pill.qf-pill-warn:not(.qf-pill-active) {
+  background: #FFF1F5;
+  border-color: #FECDD3;
+  color: #BE123C;
+}
+.qf-pill.qf-pill-amber:not(.qf-pill-active) {
+  background: #FFFBEB;
+  border-color: #FCD34D;
+  color: #92400E;
+}
+.qf-count {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background: rgba(106, 61, 255, 0.10);
+  color: inherit;
+  font-weight: 900;
+}
+.qf-pill.qf-pill-active .qf-count {
+  background: rgba(255, 255, 255, 0.26);
+  color: #FFFFFF;
+}
+.qf-pill.qf-pill-warn:not(.qf-pill-active) .qf-count {
+  background: #FFE4E6;
+  color: #BE123C;
+}
+.qf-pill.qf-pill-amber:not(.qf-pill-active) .qf-count {
+  background: #FEF3C7;
+  color: #92400E;
+}
+.card-hidden-profile {
+  border-color: #FDA4AF !important;
+  box-shadow: 0 8px 22px rgba(225, 29, 72, 0.10) !important;
+}
   </style>
 </head>
 <body>
@@ -725,7 +786,7 @@
           </button>
         </div>
 
-        <div class="p-4 flex-grow overflow-y-auto">
+        <div class="p-4 pb-10 flex-grow overflow-y-auto">
           <h2 class="text-[11px] font-bold uppercase tracking-wider mb-3 px-2 text-[#685E7E]">เมนูหลัก</h2>
           <ul class="space-y-1.5">
             <li>
@@ -2414,6 +2475,13 @@ const Controller = {
         return;
       }
 
+      const toggleActiveBtn = e.target.closest('.toggle-active-btn');
+      if (toggleActiveBtn) {
+        e.stopPropagation();
+        Controller.handleToggleProfileActive(toggleActiveBtn.dataset);
+        return;
+      }
+
       const deleteBtn = e.target.closest('.delete-profile-btn');
       if (deleteBtn) {
         e.stopPropagation();
@@ -2565,6 +2633,16 @@ const Controller = {
     return { uploadsLast7Days: { labels, values }, profilesByProvince };
   },
   
+  getProfileIssues(p, provKeysSet = null) {
+    const provKeys = provKeysSet || new Set((AppState.provinces || []).map(pr => pr.key));
+    const missing = [];
+    if (!Utils.getProfileMainImage(p)) missing.push('ไม่มีรูป');
+    if (!(p.lineId && String(p.lineId).trim())) missing.push('ไม่มี LINE');
+    if (!(p.location && String(p.location).trim())) missing.push('ไม่มีพิกัดย่อย');
+    if (!(p.provinceKey && provKeys.has(p.provinceKey))) missing.push('จังหวัดไม่ตรงรายการ');
+    return missing;
+  },
+
   refreshLocalBadgeCounts() {
     const profiles = AppState.allProfiles || [];
     const provinces = AppState.provinces || [];
@@ -2572,16 +2650,29 @@ const Controller = {
     const usedProvCounts = new Map();
 
     let working = 0, askQueue = 0, resting = 0, featured = 0, verified = 0, hidden = 0;
-    let noImage = 0, noLine = 0, noLocation = 0, orphans = 0;
+    let live = 0, liveWorking = 0, liveAskQueue = 0, liveResting = 0;
+    let noImage = 0, noLine = 0, noLocation = 0, orphans = 0, incomplete = 0;
 
     for (const p of profiles) {
-      if (p.availability === 'รับงาน' || p.availability === 'ว่าง') working++;
-      else if (p.availability === 'พัก') resting++;
+      const isLive = p.active !== false;
+      const isWork = p.availability === 'รับงาน' || p.availability === 'ว่าง';
+      const isRest = p.availability === 'พัก';
+
+      if (isWork) working++;
+      else if (isRest) resting++;
       else askQueue++;
+
+      if (isLive) {
+        live++;
+        if (isWork) liveWorking++;
+        else if (isRest) liveResting++;
+        else liveAskQueue++;
+      } else {
+        hidden++;
+      }
 
       if (p.isfeatured) featured++;
       if (p.verified) verified++;
-      if (p.active === false) hidden++;
 
       if (!Utils.getProfileMainImage(p)) noImage++;
       if (!(p.lineId && String(p.lineId).trim())) noLine++;
@@ -2592,12 +2683,18 @@ const Controller = {
       } else {
         orphans++;
       }
+
+      if (Controller.getProfileIssues(p, provKeys).length > 0) incomplete++;
     }
 
     const emptyProvinces = provinces.filter(pr => !usedProvCounts.get(pr.key)).length;
     const b = AppState.badges;
 
     b.profilesTotal = profiles.length;
+    b.profilesLive = live;
+    b.profilesLiveWorking = liveWorking;
+    b.profilesLiveAskQueue = liveAskQueue;
+    b.profilesLiveResting = liveResting;
     b.profilesWorking = working;
     b.profilesAskQueue = askQueue;
     b.profilesResting = resting;
@@ -2607,6 +2704,7 @@ const Controller = {
     b.profilesNoImage = noImage;
     b.profilesNoLine = noLine;
     b.profilesNoLocation = noLocation;
+    b.profilesIncomplete = incomplete;
     b.orphanProfiles = orphans;
     b.provincesTotal = provinces.length;
     b.emptyProvinces = emptyProvinces;
@@ -2684,6 +2782,7 @@ const Controller = {
 
     const pending = Number(b.reviewsPending) || 0;
     const hasRevData = b.reviewsPending !== null;
+    const liveCount = b.profilesLive ?? (b.profilesTotal - b.profilesHidden);
 
     if (hasRevData && pending > 0) {
       setPill(
@@ -2708,16 +2807,29 @@ const Controller = {
       true,
       String(b.profilesTotal),
       'text-[10px] bg-[#F3EDFF] text-[#6A3DFF] border border-[#D8C8FF] px-2 py-0.5 rounded-full font-black',
-      `ทั้งหมด ${b.profilesTotal} | รับงาน/ว่าง ${b.profilesWorking} | แนะนำ ${b.profilesFeatured} | ตรงปก ${b.profilesVerified} | พัก ${b.profilesResting}`
+      `แสดงหน้าเว็บ ${liveCount} / ทั้งหมด ${b.profilesTotal} | ปิดแสดงผล ${b.profilesHidden} | แนะนำ ${b.profilesFeatured}`
     );
+
     const profIssues = b.profilesNoImage + b.profilesNoLine;
-    setPill(
-      'sidebar-profiles-issue-badge',
-      profIssues > 0,
-      `!${profIssues}`,
-      'text-[10px] bg-amber-100 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded-full font-black',
-      `ไม่มีรูป ${b.profilesNoImage} | ไม่มี LINE ${b.profilesNoLine}`
-    );
+    if (b.profilesHidden > 0) {
+      setPill(
+        'sidebar-profiles-issue-badge',
+        true,
+        `ซ่อน ${b.profilesHidden}`,
+        'text-[9px] bg-rose-50 text-rose-700 border border-rose-200 px-1.5 py-0.5 rounded-full font-black',
+        `มี ${b.profilesHidden} โปรไฟล์ที่ปิดแสดงผลอยู่บนหน้าเว็บ`
+      );
+    } else if (profIssues > 0) {
+      setPill(
+        'sidebar-profiles-issue-badge',
+        true,
+        `!${profIssues}`,
+        'text-[10px] bg-amber-100 text-amber-800 border border-amber-300 px-1.5 py-0.5 rounded-full font-black',
+        `ไม่มีรูป ${b.profilesNoImage} | ไม่มี LINE ${b.profilesNoLine}`
+      );
+    } else {
+      setPill('sidebar-profiles-issue-badge', false, '', '');
+    }
 
     setPill(
       'sidebar-provinces-badge',
@@ -2778,19 +2890,23 @@ const Controller = {
     const bodyEl = document.getElementById('sidebar-summary-body');
     if (bodyEl) {
       bodyEl.innerHTML = `
-        <button type="button" onclick="jumpToAdminView('reviews-management-container')" class="w-full flex items-center justify-between px-2 py-1 rounded-lg hover:bg-white/80 transition text-left">
+        <button type="button" onclick="jumpToAdminView('reviews-management-container')" class="w-full flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-white/90 transition text-left">
           <span><i class="fas fa-star text-amber-500 w-4"></i> รีวิวรอตรวจ</span>
           <span class="font-black ${pending > 0 ? 'text-rose-600' : 'text-emerald-600'}">${hasRevData ? `${pending} / ทั้งหมด ${b.reviewsTotal}` : '-'}</span>
         </button>
-        <button type="button" onclick="jumpToAdminView('profiles-list-container', { availability: 'รับงาน' })" class="w-full flex items-center justify-between px-2 py-1 rounded-lg hover:bg-white/80 transition text-left">
-          <span><i class="fas fa-circle text-emerald-500 text-[8px] w-4"></i> รับงาน / ว่าง</span>
-          <span class="font-black text-[#1F1733]">${b.profilesWorking} <span class="text-[#685E7E] font-bold">/ ${b.profilesTotal}</span></span>
+        <button type="button" onclick="jumpToAdminView('profiles-list-container', { display: 'active' })" class="w-full flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-white/90 transition text-left">
+          <span><i class="fas fa-eye text-emerald-500 w-4"></i> แสดงหน้าเว็บ</span>
+          <span class="font-black text-emerald-700">${liveCount} <span class="text-[#685E7E] font-bold">/ ${b.profilesTotal}</span></span>
         </button>
-        <button type="button" onclick="jumpToAdminView('profiles-list-container', { availability: 'พัก' })" class="w-full flex items-center justify-between px-2 py-1 rounded-lg hover:bg-white/80 transition text-left">
-          <span><i class="fas fa-pause-circle text-amber-500 w-4"></i> พัก / ปิดแสดง</span>
-          <span class="font-black text-[#1F1733]">${b.profilesResting} <span class="text-[#685E7E] font-bold">/ ปิด ${b.profilesHidden}</span></span>
+        <button type="button" onclick="jumpToAdminView('profiles-list-container', { display: 'hidden' })" class="w-full flex items-center justify-between px-2 py-1.5 rounded-lg ${b.profilesHidden > 0 ? 'bg-rose-50 hover:bg-rose-100 text-rose-700' : 'hover:bg-white/90'} transition text-left">
+          <span><i class="fas fa-eye-slash ${b.profilesHidden > 0 ? 'text-rose-500' : 'text-[#685E7E]'} w-4"></i> ปิดแสดงผล (ซ่อน)</span>
+          <span class="font-black ${b.profilesHidden > 0 ? 'text-rose-600' : 'text-[#1F1733]'}">${b.profilesHidden}</span>
         </button>
-        <button type="button" onclick="jumpToAdminView('provinces-management-container')" class="w-full flex items-center justify-between px-2 py-1 rounded-lg hover:bg-white/80 transition text-left">
+        <button type="button" onclick="jumpToAdminView('profiles-list-container', { display: 'active', availability: 'รับงาน' })" class="w-full flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-white/90 transition text-left">
+          <span><i class="fas fa-circle text-emerald-500 text-[8px] w-4"></i> รับงาน (หน้าเว็บ)</span>
+          <span class="font-black text-[#1F1733]">${b.profilesLiveWorking ?? b.profilesWorking} <span class="text-[#685E7E] font-bold">(พัก ${b.profilesLiveResting ?? b.profilesResting})</span></span>
+        </button>
+        <button type="button" onclick="jumpToAdminView('provinces-management-container')" class="w-full flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-white/90 transition text-left">
           <span><i class="fas fa-map-pin text-[#6A3DFF] w-4"></i> จังหวัดใช้งาน</span>
           <span class="font-black text-[#1F1733]">${b.provincesTotal} <span class="text-[#685E7E] font-bold">(ว่าง ${b.emptyProvinces})</span></span>
         </button>
@@ -2809,13 +2925,16 @@ const Controller = {
     if (!slot) return;
     const b = AppState.badges;
     const pending = Number(b.reviewsPending) || 0;
+    const liveCount = b.profilesLive ?? (b.profilesTotal - b.profilesHidden);
+    const provKeys = new Set((AppState.provinces || []).map(pr => pr.key));
+
+    const hiddenProfiles = AppState.allProfiles
+      .filter(p => p.active === false)
+      .sort((a, c) => new Date(c.lastUpdated || 0) - new Date(a.lastUpdated || 0));
+
     const incompleteProfiles = AppState.allProfiles
       .map(p => {
-        const missing = [];
-        if (!Utils.getProfileMainImage(p)) missing.push('ไม่มีรูป');
-        if (!(p.lineId && String(p.lineId).trim())) missing.push('ไม่มี LINE');
-        if (!(p.location && String(p.location).trim())) missing.push('ไม่มีพิกัดย่อย');
-        if (p.provinceKey && !AppState.provinces.some(pr => pr.key === p.provinceKey)) missing.push('จังหวัดไม่ตรงรายการ');
+        const missing = Controller.getProfileIssues(p, provKeys);
         return missing.length > 0 ? { p, missing } : null;
       })
       .filter(Boolean);
@@ -2823,8 +2942,8 @@ const Controller = {
     const card = (onClick, tone, icon, title, value, sub) => `
       <button type="button" onclick="${onClick}" class="text-left p-3.5 rounded-2xl border transition hover:-translate-y-0.5 hover:shadow-md ${tone}">
         <div class="flex items-center justify-between mb-1">
-          <span class="text-[11px] font-bold opacity-85">${title}</span>
-          <i class="fas ${icon} text-sm opacity-90"></i>
+          <span class="text-[11px] font-bold opacity-85 truncate">${title}</span>
+          <i class="fas ${icon} text-sm opacity-90 flex-shrink-0"></i>
         </div>
         <div class="text-2xl font-black leading-tight">${value}</div>
         <div class="text-[10px] font-bold opacity-80 mt-0.5 truncate">${sub}</div>
@@ -2832,36 +2951,52 @@ const Controller = {
     `;
 
     slot.innerHTML = `
-      <div class="card-surface p-5 animate-slide-up">
+      <div class="card-surface p-4 sm:p-5 animate-slide-up">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <h4 class="text-base sm:text-lg font-extrabold text-[#1F1733] flex items-center gap-2">
-            <i class="fas fa-bell text-[#E8479F]"></i> ศูนย์แจ้งเตือน &amp; สรุปงานที่ต้องตรวจสอบ
+            <i class="fas fa-bell text-[#E8479F]"></i> ศูนย์แจ้งเตือน &amp; สรุปสถานะหลังบ้าน
           </h4>
           <span class="text-[11px] font-bold text-[#685E7E]">กดที่การ์ดเพื่อเปิดหน้าจัดการได้ทันที</span>
         </div>
 
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
           ${card(
             "jumpToAdminView('reviews-management-container')",
             pending > 0 ? 'bg-rose-50 border-rose-300 text-rose-700' : 'bg-emerald-50 border-emerald-200 text-emerald-700',
             pending > 0 ? 'fa-hourglass-half' : 'fa-check-circle',
             'รีวิวรอตรวจสอบ',
             b.reviewsPending === null ? '...' : pending,
-            `อนุมัติแล้ว ${b.reviewsApproved} • ซ่อน ${b.reviewsRejected}`
+            `อนุมัติ ${b.reviewsApproved} • ซ่อน ${b.reviewsRejected} • รวม ${b.reviewsTotal}`
           )}
           ${card(
-            "jumpToAdminView('profiles-list-container', { availability: 'รับงาน' })",
-            'bg-[#F8F5FF] border-[#E8DDFF] text-[#6A3DFF]',
+            "jumpToAdminView('profiles-list-container', { display: 'active' })",
+            'bg-[#F8F5FF] border-[#D8C8FF] text-[#6A3DFF]',
+            'fa-globe',
+            'แสดงหน้าเว็บจริง',
+            liveCount,
+            `จากทั้งหมด ${b.profilesTotal} โปรไฟล์`
+          )}
+          ${card(
+            "jumpToAdminView('profiles-list-container', { display: 'hidden' })",
+            hiddenProfiles.length > 0 ? 'bg-rose-50 border-rose-300 text-rose-700' : 'bg-emerald-50 border-emerald-200 text-emerald-700',
+            hiddenProfiles.length > 0 ? 'fa-eye-slash' : 'fa-eye',
+            'ปิดแสดงผล (ซ่อนอยู่)',
+            hiddenProfiles.length,
+            hiddenProfiles.length > 0 ? 'กดเพื่อตรวจสอบและเปิดกลับ' : 'ทุกโปรไฟล์แสดงครบแล้ว'
+          )}
+          ${card(
+            "jumpToAdminView('profiles-list-container', { display: 'active', availability: 'รับงาน' })",
+            'bg-emerald-50 border-emerald-200 text-emerald-700',
             'fa-user-check',
-            'รับงาน / ว่าง',
-            b.profilesWorking,
-            `สอบถามคิว ${b.profilesAskQueue} • พัก ${b.profilesResting}`
+            'กำลังรับงาน (หน้าเว็บ)',
+            b.profilesLiveWorking ?? b.profilesWorking,
+            `สอบถาม ${b.profilesLiveAskQueue ?? b.profilesAskQueue} • พัก ${b.profilesLiveResting ?? b.profilesResting}`
           )}
           ${card(
-            "jumpToAdminView('profiles-list-container')",
-            (b.profilesNoImage + b.orphanProfiles) > 0 ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-emerald-50 border-emerald-200 text-emerald-700',
+            "jumpToAdminView('profiles-list-container', { display: 'incomplete' })",
+            incompleteProfiles.length > 0 ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-emerald-50 border-emerald-200 text-emerald-700',
             'fa-exclamation-triangle',
-            'โปรไฟล์ข้อมูลไม่ครบ',
+            'ข้อมูลควรเติมเพิ่ม',
             incompleteProfiles.length,
             `ไม่มีรูป ${b.profilesNoImage} • ไม่มี LINE ${b.profilesNoLine}`
           )}
@@ -2871,13 +3006,35 @@ const Controller = {
             'fa-brands fa-line',
             'LINE แอดมินหน้าเว็บ',
             b.lineConfigured === null ? '...' : (b.lineConfigured ? 'พร้อมใช้งาน' : 'ยังไม่ตั้งค่า'),
-            `ตรงปก ${b.profilesVerified} • ปิดแสดงผล ${b.profilesHidden}`
+            `ตรงปก ${b.profilesVerified} • แนะนำ ${b.profilesFeatured}`
           )}
         </div>
 
+        ${hiddenProfiles.length > 0 ? `
+          <div class="mt-4 p-3.5 rounded-2xl bg-rose-50/70 border border-rose-200">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <p class="text-xs font-extrabold text-rose-700 flex items-center gap-1.5">
+                <i class="fas fa-eye-slash"></i> โปรไฟล์ที่ปิดแสดงผลหน้าเว็บอยู่ (${hiddenProfiles.length} คน):
+              </p>
+              <button type="button" onclick="jumpToAdminView('profiles-list-container', { display: 'hidden' })" class="text-[11px] font-extrabold px-3 py-1 rounded-full bg-rose-600 text-white hover:bg-rose-700 transition">
+                จัดการทั้ง ${hiddenProfiles.length} คน →
+              </button>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${hiddenProfiles.slice(0, 12).map(p => `
+                <button type="button" class="toggle-active-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white text-rose-700 border border-rose-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 transition" data-id="${Utils.escapeHtml(p.id)}" data-name="${Utils.escapeHtml(p.name || '')}" data-active="false" title="กดเพื่อเปิดแสดงผล">
+                  <span>น้อง${Utils.escapeHtml(p.name || 'ไม่ระบุ')}</span>
+                  <i class="fas fa-eye text-[9px] text-emerald-600"></i>
+                </button>
+              `).join('')}
+              ${hiddenProfiles.length > 12 ? `<span class="text-[11px] font-bold text-rose-600 self-center">...และอีก ${hiddenProfiles.length - 12} คน</span>` : ''}
+            </div>
+          </div>
+        ` : ''}
+
         ${incompleteProfiles.length > 0 ? `
-          <div class="mt-4 pt-3 border-t border-[#E8DDFF]">
-            <p class="text-xs font-extrabold text-[#4B4263] mb-2">รายการโปรไฟล์ที่ควรเข้าไปเติมข้อมูล (${incompleteProfiles.length} รายการ):</p>
+          <div class="mt-3 pt-3 border-t border-[#E8DDFF]">
+            <p class="text-xs font-extrabold text-[#4B4263] mb-2">รายการโปรไฟล์ที่ควรเติมข้อมูล (${incompleteProfiles.length} รายการ):</p>
             <div class="flex flex-wrap gap-2">
               ${incompleteProfiles.slice(0, 10).map(({ p, missing }) => `
                 <button type="button" class="edit-profile-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition" data-id="${Utils.escapeHtml(p.id)}">
@@ -3260,9 +3417,19 @@ const Controller = {
 
   renderProfilesListContainer(params = {}) {
     DOM.viewContent.innerHTML = `
-      <div class="space-y-6">
-        <div class="card-surface p-5">
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+      <div class="space-y-5">
+        <div class="card-surface p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap gap-2" id="quick-filter-pills">
+            <button type="button" class="qf-pill qf-pill-active" data-display="">ทั้งหมด <span class="qf-count" id="qf-all">0</span></button>
+            <button type="button" class="qf-pill" data-display="active">🟢 แสดงหน้าเว็บ <span class="qf-count" id="qf-active">0</span></button>
+            <button type="button" class="qf-pill qf-pill-warn" data-display="hidden">🙈 ปิดแสดงผล <span class="qf-count" id="qf-hidden">0</span></button>
+            <button type="button" class="qf-pill" data-display="featured">⭐ แนะนำ <span class="qf-count" id="qf-featured">0</span></button>
+            <button type="button" class="qf-pill" data-display="verified">💎 ตรงปก <span class="qf-count" id="qf-verified">0</span></button>
+            <button type="button" class="qf-pill qf-pill-amber" data-display="incomplete">⚠️ ข้อมูลไม่ครบ <span class="qf-count" id="qf-incomplete">0</span></button>
+            <button type="button" class="qf-pill" data-display="resting">⏸ พัก/สอบถาม <span class="qf-count" id="qf-resting">0</span></button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-end pt-3 border-t border-[#E8DDFF]">
             <div class="md:col-span-4">
               <label for="search-input" class="block text-xs font-extrabold text-[#4B4263] mb-1.5">ค้นหาอัจฉริยะ</label>
               <input type="text" id="search-input" placeholder="ชื่อ, LINE ID, ย่าน/โซน, แท็ก..." class="form-input-high">
@@ -3284,52 +3451,99 @@ const Controller = {
                 <option value="พัก">พัก</option>
               </select>
             </div>
-            <div class="md:col-span-3 flex items-center justify-between gap-2 pb-1.5">
-              <label class="flex items-center gap-2 cursor-pointer">
+            <div class="md:col-span-3">
+              <label for="filter-display" class="block text-xs font-extrabold text-[#4B4263] mb-1.5">การแสดงผลบนหน้าเว็บ</label>
+              <select id="filter-display" class="form-input-high">
+                <option value="">ทั้งหมด</option>
+                <option value="active">🟢 เปิดแสดงผลหน้าเว็บ</option>
+                <option value="hidden">🙈 ปิดแสดงผล (ซ่อน)</option>
+                <option value="featured">⭐ เฉพาะโปรไฟล์แนะนำ</option>
+                <option value="verified">💎 เฉพาะตรงปก 100%</option>
+                <option value="incomplete">⚠️ ข้อมูลยังไม่ครบ</option>
+                <option value="resting">⏸ พัก / สอบถามคิว</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-[#E8DDFF] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span id="filtered-count-label" class="font-bold text-[#685E7E]"></span>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="flex items-center gap-1.5 cursor-pointer mr-1">
                 <input type="checkbox" id="filter-featured" class="h-4 w-4 rounded">
                 <span class="font-bold text-[#1F1733] text-xs">เฉพาะแนะนำ</span>
               </label>
-              <button type="button" id="reset-filters-btn" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF] hover:bg-[#E8DDFF] transition">
-                ล้างตัวกรอง
-              </button>
-            </div>
-          </div>
-          <div class="mt-3 pt-3 border-t border-[#E8DDFF] flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span id="filtered-count-label" class="font-bold text-[#685E7E]"></span>
-            <div class="flex items-center gap-2">
               <span class="text-[#685E7E] font-bold">เรียงตาม:</span>
               <select id="sort-profiles" class="px-2.5 py-1 rounded-lg border border-[#E8DDFF] bg-white text-xs font-bold text-[#1F1733]">
                 <option value="updated">อัปเดตล่าสุด</option>
                 <option value="likes">ยอดทัก LINE สูงสุด</option>
                 <option value="name">ชื่อ ก-ฮ</option>
               </select>
+              <button type="button" id="reset-filters-btn" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF] hover:bg-[#E8DDFF] transition">
+                ล้างตัวกรอง
+              </button>
             </div>
           </div>
         </div>
+
+        <div id="hidden-bulk-banner" class="hidden"></div>
         <div id="profiles-grouped-list" class="space-y-8"></div>
       </div>
     `;
 
-    const rerender = () => Controller.renderGroupedProfileCards();
+    const syncQuickPills = () => {
+      const current = document.getElementById('filter-display')?.value || '';
+      document.querySelectorAll('#quick-filter-pills .qf-pill').forEach(btn => {
+        btn.classList.toggle('qf-pill-active', (btn.dataset.display || '') === current);
+      });
+    };
+
+    const rerender = () => {
+      syncQuickPills();
+      Controller.renderGroupedProfileCards();
+    };
+
+    document.querySelectorAll('#quick-filter-pills .qf-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        AdminSoundEffects.playPop();
+        const disp = btn.dataset.display || '';
+        const dispSel = document.getElementById('filter-display');
+        const featChk = document.getElementById('filter-featured');
+        if (dispSel) dispSel.value = disp;
+        if (featChk && disp !== 'featured') featChk.checked = false;
+        if (disp === 'resting') {
+          const avSel = document.getElementById('filter-availability');
+          if (avSel) avSel.value = '';
+        }
+        rerender();
+      });
+    });
+
     document.getElementById('search-input').addEventListener('input', UI.debounce(rerender, 250));
     document.getElementById('filter-province').addEventListener('change', rerender);
     document.getElementById('filter-availability').addEventListener('change', rerender);
+    document.getElementById('filter-display').addEventListener('change', rerender);
     document.getElementById('filter-featured').addEventListener('change', rerender);
     document.getElementById('sort-profiles').addEventListener('change', rerender);
     document.getElementById('reset-filters-btn').addEventListener('click', () => {
       document.getElementById('search-input').value = '';
       document.getElementById('filter-province').value = '';
       document.getElementById('filter-availability').value = '';
+      document.getElementById('filter-display').value = '';
       document.getElementById('filter-featured').checked = false;
       document.getElementById('sort-profiles').value = 'updated';
       rerender();
     });
 
-    Controller.renderGroupedProfileCards();
-    if (params?.availability) {
-      const sel = document.getElementById('filter-availability');
-      if (sel) { sel.value = params.availability; rerender(); }
+    if (params?.display) {
+      const dispSel = document.getElementById('filter-display');
+      if (dispSel) dispSel.value = params.display;
     }
+    if (params?.availability) {
+      const avSel = document.getElementById('filter-availability');
+      if (avSel) avSel.value = params.availability;
+    }
+
+    rerender();
   },
 
   renderGroupedProfileCards() {
@@ -3339,8 +3553,28 @@ const Controller = {
     const searchTerm = document.getElementById('search-input')?.value.toLowerCase().trim() || '';
     const selectedProvince = document.getElementById('filter-province')?.value || '';
     const selectedAvail = document.getElementById('filter-availability')?.value || '';
+    const selectedDisplay = document.getElementById('filter-display')?.value || '';
     const isFeaturedOnly = document.getElementById('filter-featured')?.checked || false;
     const sortBy = document.getElementById('sort-profiles')?.value || 'updated';
+
+    const provKeys = new Set(AppState.provinces.map(pr => pr.key));
+    let cLive = 0, cHidden = 0, cFeat = 0, cVer = 0, cInc = 0, cRest = 0;
+    for (const p of AppState.allProfiles) {
+      if (p.active === false) cHidden++;
+      else cLive++;
+      if (p.isfeatured) cFeat++;
+      if (p.verified) cVer++;
+      if (Controller.getProfileIssues(p, provKeys).length > 0) cInc++;
+      if (p.availability !== 'รับงาน' && p.availability !== 'ว่าง') cRest++;
+    }
+    const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    setTxt('qf-all', AppState.allProfiles.length);
+    setTxt('qf-active', cLive);
+    setTxt('qf-hidden', cHidden);
+    setTxt('qf-featured', cFeat);
+    setTxt('qf-verified', cVer);
+    setTxt('qf-incomplete', cInc);
+    setTxt('qf-resting', cRest);
 
     let filteredProfiles = AppState.allProfiles.filter(p => {
       const tagsText = Array.isArray(p.styleTags) ? p.styleTags.join(' ').toLowerCase() : '';
@@ -3353,7 +3587,16 @@ const Controller = {
       const matchesProvince = !selectedProvince || p.provinceKey === selectedProvince;
       const matchesAvail = !selectedAvail || p.availability === selectedAvail;
       const matchesFeatured = !isFeaturedOnly || !!p.isfeatured;
-      return matchesSearch && matchesProvince && matchesAvail && matchesFeatured;
+
+      let matchesDisplay = true;
+      if (selectedDisplay === 'active') matchesDisplay = p.active !== false;
+      else if (selectedDisplay === 'hidden') matchesDisplay = p.active === false;
+      else if (selectedDisplay === 'featured') matchesDisplay = !!p.isfeatured;
+      else if (selectedDisplay === 'verified') matchesDisplay = !!p.verified;
+      else if (selectedDisplay === 'incomplete') matchesDisplay = Controller.getProfileIssues(p, provKeys).length > 0;
+      else if (selectedDisplay === 'resting') matchesDisplay = p.availability !== 'รับงาน' && p.availability !== 'ว่าง';
+
+      return matchesSearch && matchesProvince && matchesAvail && matchesFeatured && matchesDisplay;
     });
 
     filteredProfiles.sort((a, b) => {
@@ -3364,7 +3607,32 @@ const Controller = {
 
     const countLabel = document.getElementById('filtered-count-label');
     if (countLabel) {
-      countLabel.textContent = `แสดง ${filteredProfiles.length} จากทั้งหมด ${AppState.allProfiles.length} โปรไฟล์`;
+      countLabel.textContent = `แสดง ${filteredProfiles.length} จากทั้งหมด ${AppState.allProfiles.length} โปรไฟล์ (เปิดหน้าเว็บ ${cLive} • ปิดแสดงผล ${cHidden})`;
+    }
+
+    const bulkBanner = document.getElementById('hidden-bulk-banner');
+    if (bulkBanner) {
+      const hiddenInView = filteredProfiles.filter(p => p.active === false);
+      if (selectedDisplay === 'hidden' && hiddenInView.length > 0) {
+        bulkBanner.className = 'card-surface p-4 border-2 border-rose-200 bg-rose-50/85 flex flex-wrap items-center justify-between gap-3 animate-slide-up';
+        bulkBanner.innerHTML = `
+          <div class="text-left">
+            <p class="text-sm font-extrabold text-rose-700 flex items-center gap-2">
+              <i class="fas fa-eye-slash"></i> กำลังดูโปรไฟล์ที่ปิดแสดงผลหน้าเว็บ (${hiddenInView.length} คน)
+            </p>
+            <p class="text-xs text-rose-600/90 font-semibold mt-0.5">กดปุ่มรูปตาบนการ์ดเพื่อเปิดรายคน หรือกดปุ่มด้านขวาเพื่อเปิดแสดงผลทั้งหมดในรายการนี้</p>
+          </div>
+          <button type="button" id="btn-bulk-unhide-visible" class="px-4 py-2.5 rounded-full text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md transition active:scale-95 flex items-center gap-2 flex-shrink-0">
+            <i class="fas fa-eye"></i> เปิดแสดงผลทั้งหมด (${hiddenInView.length} คน)
+          </button>
+        `;
+        document.getElementById('btn-bulk-unhide-visible')?.addEventListener('click', () => {
+          Controller.handleBulkUnhideProfiles(hiddenInView.map(p => String(p.id)));
+        });
+      } else {
+        bulkBanner.className = 'hidden';
+        bulkBanner.innerHTML = '';
+      }
     }
 
     const provNameMap = new Map(AppState.provinces.map(pr => [pr.key, pr.nameThai]));
@@ -3395,6 +3663,7 @@ const Controller = {
         </div>
       `;
     }).join('');
+
     if (unassigned.length > 0) {
       html += `
         <div class="province-group mb-10 animate-slide-up">
@@ -3412,7 +3681,7 @@ const Controller = {
     listEl.innerHTML = html || `
       <div class="text-center py-20 card-surface border-2 border-dashed border-[#E8DDFF] text-[#1F1733]">
         <i class="fas fa-search text-4xl text-[#9D6BFF] mb-3 block"></i>
-        <p class="text-[#685E7E] font-bold">ไม่พบคิวงานที่ตรงกับเงื่อนไขที่ค้นหา</p>
+        <p class="text-[#685E7E] font-bold">ไม่พบโปรไฟล์ที่ตรงกับเงื่อนไขที่เลือก</p>
       </div>
     `;
   },
@@ -3420,28 +3689,36 @@ const Controller = {
   getProfileCardHTML(p, knownProvName = null) {
     const imgUrl = Utils.getProfileMainImage(p) || Utils.resolveImgUrl(p.imagePath) || Utils.PLACEHOLDER_IMG;
     const provName = knownProvName || AppState.provinces.find(prov => prov.key === p.provinceKey)?.nameThai || p.provinceKey || '-';
+    const isHidden = p.active === false;
+    const isWork = p.availability === 'รับงาน' || p.availability === 'ว่าง';
 
     return `
-      <div class="card-surface overflow-hidden group relative flex flex-col h-full profile-card-clickable cursor-pointer subtle-pop" data-id="${Utils.escapeHtml(p.id)}">
+      <div class="card-surface overflow-hidden group relative flex flex-col h-full profile-card-clickable cursor-pointer subtle-pop ${isHidden ? 'card-hidden-profile' : ''}" data-id="${Utils.escapeHtml(p.id)}">
         <div class="relative aspect-[3/4] overflow-hidden bg-[#F8F5FF]">
-          <img src="${Utils.escapeHtml(imgUrl)}" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" onerror="this.src='${Utils.PLACEHOLDER_IMG}'" loading="lazy" decoding="async">
+          <img src="${Utils.escapeHtml(imgUrl)}" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 ${isHidden ? 'opacity-65 grayscale-[30%]' : ''}" onerror="this.src='${Utils.PLACEHOLDER_IMG}'" loading="lazy" decoding="async">
           <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent pointer-events-none"></div>
           <span class="absolute top-2 left-2 bg-black/70 backdrop-blur-md text-pink-200 border border-pink-400/40 text-[9px] px-2 py-0.5 rounded-full font-extrabold flex items-center gap-1 shadow">
             <i class="fas fa-heart text-pink-400 text-[8px]"></i> ${Number(p.likes || 0)}
           </span>
-          ${p.isfeatured ? '<span class="absolute top-2 right-2 bg-gradient-to-r from-amber-400 to-yellow-400 text-[#1F1733] text-[9px] px-2 py-0.5 rounded-full font-black shadow">แนะนำ</span>' : ''}
-          ${p.availability ? `<span class="absolute bottom-2 left-2 bg-white/90 text-[#6A3DFF] text-[9px] px-2 py-0.5 rounded-full font-extrabold shadow">${Utils.escapeHtml(p.availability)}</span>` : ''}
+          ${isHidden
+            ? '<span class="absolute top-2 right-2 bg-rose-600 text-white text-[9px] px-2 py-0.5 rounded-full font-black shadow flex items-center gap-1"><i class="fas fa-eye-slash text-[8px]"></i> ปิดแสดงผล</span>'
+            : (p.isfeatured ? '<span class="absolute top-2 right-2 bg-gradient-to-r from-amber-400 to-yellow-400 text-[#1F1733] text-[9px] px-2 py-0.5 rounded-full font-black shadow">แนะนำ</span>' : '')
+          }
+          ${p.availability ? `<span class="absolute bottom-2 left-2 bg-white/95 ${isWork ? 'text-emerald-700' : 'text-[#6A3DFF]'} text-[9px] px-2 py-0.5 rounded-full font-extrabold shadow flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full ${isWork ? 'bg-emerald-500' : 'bg-[#9D6BFF]'}"></span>${Utils.escapeHtml(p.availability)}</span>` : ''}
         </div>
-        <div class="p-3 flex flex-col flex-grow text-left">
+        <div class="p-2.5 sm:p-3 flex flex-col flex-grow text-left">
           <h4 class="font-extrabold text-[#1F1733] truncate text-sm">${Utils.escapeHtml(p.name || 'ไม่ระบุชื่อ')}</h4>
           <p class="text-xs text-[#685E7E] mb-2 flex items-center gap-1 truncate">
             <i class="fas fa-map-marker-alt text-[10px] text-[#6A3DFF]"></i> ${Utils.escapeHtml(provName)}
           </p>
-          <div class="mt-auto flex gap-1.5 pt-2 border-t border-[#E8DDFF]">
+          <div class="mt-auto flex gap-1 sm:gap-1.5 pt-2 border-t border-[#E8DDFF]">
             <button type="button" class="edit-profile-btn flex-1 py-1.5 bg-gradient-to-r from-[#6A3DFF] to-[#9D6BFF] hover:brightness-110 text-white text-xs rounded-lg transition font-bold" data-id="${Utils.escapeHtml(p.id)}">
-              <i class="fas fa-edit mr-1"></i> แก้ไข
+              <i class="fas fa-edit mr-0.5"></i> แก้ไข
             </button>
-            <button type="button" class="delete-profile-btn px-3 py-1.5 bg-rose-50 border border-rose-200 text-rose-600 hover:text-white hover:bg-rose-600 hover:border-transparent rounded-lg text-xs transition" data-id="${Utils.escapeHtml(p.id)}" data-name="${Utils.escapeHtml(p.name || '')}" title="ลบโปรไฟล์">
+            <button type="button" class="toggle-active-btn px-2 sm:px-2.5 py-1.5 ${isHidden ? 'bg-emerald-50 border border-emerald-300 text-emerald-700 hover:bg-emerald-600 hover:text-white' : 'bg-amber-50 border border-amber-200 text-amber-700 hover:bg-amber-500 hover:text-white'} rounded-lg text-xs transition" data-id="${Utils.escapeHtml(p.id)}" data-name="${Utils.escapeHtml(p.name || '')}" data-active="${isHidden ? 'false' : 'true'}" title="${isHidden ? 'เปิดแสดงผลหน้าเว็บ' : 'ปิดแสดงผลหน้าเว็บ'}">
+              <i class="fas ${isHidden ? 'fa-eye' : 'fa-eye-slash'}"></i>
+            </button>
+            <button type="button" class="delete-profile-btn px-2 sm:px-2.5 py-1.5 bg-rose-50 border border-rose-200 text-rose-600 hover:text-white hover:bg-rose-600 hover:border-transparent rounded-lg text-xs transition" data-id="${Utils.escapeHtml(p.id)}" data-name="${Utils.escapeHtml(p.name || '')}" title="ลบโปรไฟล์">
               <i class="fas fa-trash-alt"></i>
             </button>
           </div>
@@ -4445,6 +4722,95 @@ const Controller = {
     UI.showProfileLightbox(profileData, tempUrls);
   },
 
+  async handleToggleProfileActive({ id, name, active }) {
+    const isCurrentlyActive = active !== 'false';
+    const newActive = !isCurrentlyActive;
+    const actionLabel = newActive ? 'เปิดแสดงผลหน้าเว็บ' : 'ปิดแสดงผลหน้าเว็บ (ซ่อน)';
+    const isPassed = await GPSForensic.enforceGPSAction('UPDATE', `${actionLabel} [ID: ${id}]`, `น้อง${name || '-'}`);
+    if (!isPassed) return;
+
+    UI.showToast(`กำลัง${actionLabel}...`, 'info', 2000);
+    try {
+      const nowIso = new Date().toISOString();
+      const { error } = await supabase
+        .from('profiles')
+        .update({ active: newActive, lastUpdated: nowIso })
+        .eq('id', id);
+      if (error) throw error;
+
+      const found = AppState.allProfiles.find(p => String(p.id) === String(id));
+      if (found) {
+        found.active = newActive;
+        found.lastUpdated = nowIso;
+      }
+      AdminSoundEffects.playSuccessBoom();
+      UI.showToast(`${actionLabel} น้อง${name || '-'} เรียบร้อยแล้ว`, 'success');
+      Controller.updateStats();
+      if (AppState.currentView === 'profiles-list-container') {
+        Controller.renderGroupedProfileCards();
+      } else if (AppState.currentView === 'dashboard-container') {
+        Controller.updateDashboardActionCenter();
+      }
+    } catch (error) {
+      AdminSoundEffects.playCancel();
+      UI.showToast(`อัปเดตสถานะไม่สำเร็จ: ${error.message}`, 'error', 4000);
+    }
+  },
+
+  handleBulkUnhideProfiles(ids) {
+    if (!Array.isArray(ids) || ids.length === 0) return;
+    const targets = AppState.allProfiles.filter(p => ids.includes(String(p.id)));
+    if (targets.length === 0) return;
+    const namesPreview = targets.slice(0, 12).map(p => `น้อง${Utils.escapeHtml(p.name || '-')}`).join(', ');
+    const extra = targets.length > 12 ? ` และอีก ${targets.length - 12} คน` : '';
+
+    UI.showModal({
+      title: `🟢 เปิดแสดงผลหน้าเว็บ (${targets.length} คน)`,
+      message: `<div class="space-y-2 text-left text-xs text-[#3D3358]">
+        <p>ยืนยันเปิดแสดงผลโปรไฟล์ต่อไปนี้ให้ขึ้นหน้าเว็บจริงใช่หรือไม่?</p>
+        <div class="p-3 bg-[#F8F5FF] border border-[#E8DDFF] rounded-xl font-bold text-[#1F1733]">${namesPreview}${extra}</div>
+        <p class="text-[11px] text-[#685E7E]">*ระบบจะตรวจสอบสิทธิ์ตำแหน่งและบันทึกประวัติการทำงานเหมือนการแก้ไขปกติ</p>
+      </div>`,
+      confirmText: `เปิดแสดงผล ${targets.length} คน`,
+      cancelText: 'ยกเลิก',
+      isDestructive: false,
+      onConfirm: async () => {
+        UI.showToast('กำลังตรวจสอบสิทธิ์และอัปเดตข้อมูล...', 'info', 2500);
+        let locRes = null;
+        try {
+          locRes = await GPSForensic.getStrictPrecisionGPS(1500, 4500);
+        } catch (e) {
+          locRes = { status: 'UNAVAILABLE', message: e.message };
+        }
+        if (locRes && locRes.status === 'DENIED') {
+          void GPSForensic.saveLog('UPDATE_BLOCKED', `[สั่งระงับ] ปฏิเสธสิทธิ์ตำแหน่ง: เปิดแสดงผลกลุ่ม ${targets.length} คน`, `${targets.length} โปรไฟล์`, locRes);
+          AdminSoundEffects.playCancel();
+          UI.showToast('กรุณากด "อนุญาต (Allow)" ตำแหน่งในเบราว์เซอร์', 'error', 4000);
+          return;
+        }
+        try {
+          const rawIds = targets.map(p => p.id);
+          const nowIso = new Date().toISOString();
+          const { error } = await supabase
+            .from('profiles')
+            .update({ active: true, lastUpdated: nowIso })
+            .in('id', rawIds);
+          if (error) throw error;
+
+          targets.forEach(p => { p.active = true; p.lastUpdated = nowIso; });
+          void GPSForensic.saveLog('UPDATE', `เปิดแสดงผลกลุ่ม ${targets.length} คน: ${targets.map(p => p.name).join(', ')}`, `${targets.length} โปรไฟล์`, locRes);
+          AdminSoundEffects.playSuccessBoom();
+          UI.showToast(`เปิดแสดงผลหน้าเว็บเรียบร้อยแล้ว ${targets.length} คน!`, 'success', 3500);
+          Controller.updateStats();
+          Controller.renderGroupedProfileCards();
+        } catch (err) {
+          AdminSoundEffects.playCancel();
+          UI.showToast(`อัปเดตไม่สำเร็จ: ${err.message}`, 'error', 4000);
+        }
+      }
+    });
+  },
+
   handleDeleteProfile({ id, name }) {
     const safeName = Utils.escapeHtml(name || 'ไม่ระบุ');
     UI.showModal({
@@ -4689,25 +5055,30 @@ window.jumpToAdminView = function(viewId, params = {}) {
 window.showAdminAlertsModal = function() {
   const b = AppState.badges;
   const pending = Number(b.reviewsPending) || 0;
+  const liveCount = b.profilesLive ?? (b.profilesTotal - b.profilesHidden);
   UI.showModal({
     title: '🔔 สรุปแจ้งเตือนหลังบ้านทั้งหมด',
     message: `
       <div class="space-y-2 text-xs font-bold text-[#1F1733]">
         <button type="button" onclick="jumpToAdminView('reviews-management-container')" class="w-full flex items-center justify-between p-3 rounded-xl border ${pending > 0 ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-emerald-50 border-emerald-200 text-emerald-700'}">
           <span><i class="fas fa-star mr-2"></i>รีวิวรอตรวจสอบ</span>
-          <span class="font-black">${b.reviewsPending === null ? '-' : pending} รายการ (ทั้งหมด ${b.reviewsTotal})</span>
+          <span class="font-black">${b.reviewsPending === null ? '-' : pending} รายการ (รวม ${b.reviewsTotal})</span>
         </button>
-        <button type="button" onclick="jumpToAdminView('profiles-list-container')" class="w-full flex items-center justify-between p-3 rounded-xl border bg-[#F8F5FF] border-[#E8DDFF] text-[#6A3DFF]">
-          <span><i class="fas fa-users mr-2"></i>โปรไฟล์ทั้งหมด</span>
-          <span class="font-black">${b.profilesTotal} (รับงาน ${b.profilesWorking} / พัก ${b.profilesResting} / ปิด ${b.profilesHidden})</span>
+        <button type="button" onclick="jumpToAdminView('profiles-list-container', { display: 'active' })" class="w-full flex items-center justify-between p-3 rounded-xl border bg-[#F8F5FF] border-[#E8DDFF] text-[#6A3DFF]">
+          <span><i class="fas fa-globe mr-2"></i>แสดงหน้าเว็บจริง</span>
+          <span class="font-black">${liveCount} / ${b.profilesTotal} คน</span>
         </button>
-        <button type="button" onclick="jumpToAdminView('profiles-list-container')" class="w-full flex items-center justify-between p-3 rounded-xl border ${(b.profilesNoImage + b.profilesNoLine) > 0 ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-emerald-50 border-emerald-200 text-emerald-700'}">
-          <span><i class="fas fa-exclamation-circle mr-2"></i>โปรไฟล์ขาดรูป / LINE</span>
-          <span class="font-black">ไม่มีรูป ${b.profilesNoImage} • ไม่มี LINE ${b.profilesNoLine}</span>
+        <button type="button" onclick="jumpToAdminView('profiles-list-container', { display: 'hidden' })" class="w-full flex items-center justify-between p-3 rounded-xl border ${b.profilesHidden > 0 ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-emerald-50 border-emerald-200 text-emerald-700'}">
+          <span><i class="fas fa-eye-slash mr-2"></i>ปิดแสดงผล (ซ่อนอยู่)</span>
+          <span class="font-black">${b.profilesHidden} คน</span>
+        </button>
+        <button type="button" onclick="jumpToAdminView('profiles-list-container', { display: 'incomplete' })" class="w-full flex items-center justify-between p-3 rounded-xl border ${(b.profilesNoImage + b.profilesNoLine) > 0 ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-emerald-50 border-emerald-200 text-emerald-700'}">
+          <span><i class="fas fa-exclamation-circle mr-2"></i>ข้อมูลควรเติมเพิ่ม</span>
+          <span class="font-black">${b.profilesIncomplete ?? (b.profilesNoImage + b.profilesNoLine)} รายการ</span>
         </button>
         <button type="button" onclick="jumpToAdminView('provinces-management-container')" class="w-full flex items-center justify-between p-3 rounded-xl border ${b.orphanProfiles > 0 ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-[#F8F5FF] border-[#E8DDFF] text-[#6A3DFF]'}">
           <span><i class="fas fa-map-marked-alt mr-2"></i>จังหวัดในระบบ</span>
-          <span class="font-black">${b.provincesTotal} จังหวัด (ว่าง ${b.emptyProvinces}${b.orphanProfiles > 0 ? ` • ไม่ตรง ${b.orphanProfiles}` : ''})</span>
+          <span class="font-black">${b.provincesTotal} จังหวัด (ว่าง ${b.emptyProvinces})</span>
         </button>
         <button type="button" onclick="jumpToAdminView('settings-container')" class="w-full flex items-center justify-between p-3 rounded-xl border ${b.lineConfigured === false ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-emerald-50 border-emerald-200 text-emerald-700'}">
           <span><i class="fab fa-line mr-2"></i>ลิงก์ LINE แอดมิน</span>
