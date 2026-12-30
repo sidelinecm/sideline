@@ -790,11 +790,17 @@
           <h2 class="text-[11px] font-bold uppercase tracking-wider mb-3 px-2 text-[#685E7E]">เมนูหลัก</h2>
           <ul class="space-y-1.5">
             <li>
-              <a href="/saferi.html" target="_blank" rel="noopener noreferrer" class="w-full flex items-center text-left py-2.5 px-4 rounded-xl font-bold text-xs text-[#1F1733] transition bg-[#F8F5FF] border border-blue-200 hover:border-blue-400 hover:bg-blue-50 group">
-                <i class="fas fa-shield-alt w-5 mr-3 text-center text-blue-600 group-hover:scale-110 transition-transform"></i>
-                <span>รายงานเจาะลึก Google & Negative SEO</span>
-                <span class="ml-auto text-[9px] bg-rose-100 text-rose-600 border border-rose-200 px-1.5 py-0.5 rounded-full font-black">CRITICAL</span>
-              </a>
+              <button type="button" id="sidebar-compliance-btn" onclick="showComplianceGuideModal()" class="w-full flex items-center gap-2.5 text-left py-2.5 px-3.5 rounded-xl font-bold text-xs text-[#1F1733] transition bg-gradient-to-r from-rose-50 to-amber-50 border-2 border-rose-300 hover:border-rose-400 shadow-sm group">
+                <span class="relative flex h-2.5 w-2.5 flex-shrink-0" id="sidebar-compliance-ping">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>
+                </span>
+                <span class="flex-1 min-w-0">
+                  <span class="block font-extrabold text-[#1F1733] truncate">คู่มือ &amp; กฎแจ้งลบ (Lumen)</span>
+                  <span id="sidebar-compliance-sub" class="block text-[10px] font-bold text-rose-600 truncate">ยังไม่อ่าน • แตะเปิดอ่านก่อนทำงาน</span>
+                </span>
+                <span id="sidebar-compliance-badge" class="ml-auto text-[9px] bg-rose-600 text-white px-2 py-0.5 rounded-full font-black flex-shrink-0 animate-pulse">ต้องอ่าน</span>
+              </button>
             </li>
             <li>
               <button class="nav-button w-full flex items-center gap-2 text-left py-2.5 px-4 text-xs" data-view="dashboard-container">
@@ -841,24 +847,6 @@
                 <i class="fab fa-line w-5 text-center text-emerald-600 flex-shrink-0"></i>
                 <span class="nav-label truncate">ตั้งค่า LINE แอดมิน</span>
                 <span id="sidebar-settings-badge" class="hidden ml-auto text-[10px] px-2 py-0.5 rounded-full font-black flex-shrink-0"></span>
-              </button>
-            </li>
-          </ul>
-
-          <h2 class="text-[11px] font-bold uppercase tracking-wider mt-5 mb-2 px-2 text-[#685E7E]">การตลาด & เครื่องมือ</h2>
-          <ul class="space-y-1.5">
-            <li>
-              <a href="/twitter-guide.html" target="_blank" rel="noopener noreferrer" class="w-full flex items-center text-left py-2.5 px-4 rounded-xl font-bold text-xs text-[#1F1733] transition bg-[#F8F5FF] border border-[#E8DDFF] hover:border-[#9D6BFF] hover:bg-[#F3EDFF] group">
-                <i class="fab fa-x-twitter w-5 mr-3 text-center text-[#1F1733] group-hover:scale-110 transition-transform"></i>
-                <span>คู่มือโพสต์ X (Twitter)</span>
-                <span class="ml-auto text-[9px] bg-gradient-to-r from-[#6A3DFF] to-[#E8479F] text-white px-2 py-0.5 rounded-full font-black">NEW</span>
-              </a>
-            </li>
-            <li>
-              <button type="button" onclick="showComplianceGuideModal()" class="w-full flex items-center text-left py-2.5 px-4 rounded-xl font-bold text-xs text-[#1F1733] transition bg-[#F8F5FF] border border-[#E8DDFF] hover:border-[#9D6BFF] hover:bg-[#F3EDFF] group">
-                <i class="fas fa-shield-alt w-5 mr-3 text-center text-[#6A3DFF] group-hover:scale-110 transition-transform"></i>
-                <span>คู่มือ &amp; ประวัติแจ้งลบ (Lumen)</span>
-                <span class="ml-auto text-[9px] bg-rose-500 text-white px-2 py-0.5 rounded-full font-black">สำคัญ</span>
               </button>
             </li>
           </ul>
@@ -5111,11 +5099,64 @@ window.showAdminAlertsModal = function() {
   });
 };
 
+window.updateComplianceMenuStatus = function() {
+  const btn = document.getElementById('sidebar-compliance-btn');
+  const ping = document.getElementById('sidebar-compliance-ping');
+  const sub = document.getElementById('sidebar-compliance-sub');
+  const badge = document.getElementById('sidebar-compliance-badge');
+  if (!btn || !ping || !sub || !badge) return;
+
+  let readAt = null;
+  try { readAt = localStorage.getItem('fmh_lumen_guide_read_v2'); } catch (_) {}
+  const pendingReviews = Number(AppState?.badges?.reviewsPending || 0);
+
+  if (!readAt) {
+    btn.className = 'w-full flex items-center gap-2.5 text-left py-2.5 px-3.5 rounded-xl font-bold text-xs text-[#1F1733] transition bg-gradient-to-r from-rose-50 to-amber-50 border-2 border-rose-300 hover:border-rose-400 shadow-sm group';
+    ping.innerHTML = '<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>';
+    sub.className = 'block text-[10px] font-bold text-rose-600 truncate';
+    sub.textContent = pendingReviews > 0
+      ? `ยังไม่อ่าน • มีรีวิวรอตรวจ ${pendingReviews} อัน`
+      : 'ยังไม่อ่าน • แตะเปิดอ่านก่อนทำงาน';
+    badge.className = 'ml-auto text-[9px] bg-rose-600 text-white px-2 py-0.5 rounded-full font-black flex-shrink-0 animate-pulse';
+    badge.textContent = 'ต้องอ่าน';
+  } else if (pendingReviews > 0) {
+    btn.className = 'w-full flex items-center gap-2.5 text-left py-2.5 px-3.5 rounded-xl font-bold text-xs text-[#1F1733] transition bg-amber-50/80 border border-amber-300 hover:border-amber-400 shadow-sm group';
+    ping.innerHTML = '<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500"></span>';
+    sub.className = 'block text-[10px] font-bold text-amber-800 truncate';
+    sub.textContent = `อ่านแล้ว • มีรีวิวรอตรวจ ${pendingReviews} อัน (เช็กก่อนอนุมัติ)`;
+    badge.className = 'ml-auto text-[9px] bg-amber-500 text-white px-2 py-0.5 rounded-full font-black flex-shrink-0';
+    badge.textContent = `รอตรวจ ${pendingReviews}`;
+  } else {
+    btn.className = 'w-full flex items-center gap-2.5 text-left py-2.5 px-3.5 rounded-xl font-bold text-xs text-[#1F1733] transition bg-emerald-50/70 border border-emerald-200 hover:border-emerald-300 shadow-sm group';
+    ping.innerHTML = '<span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>';
+    sub.className = 'block text-[10px] font-bold text-emerald-700 truncate';
+    sub.textContent = 'อ่านรับทราบแล้ว • เช็ก Search Console ปกติ';
+    badge.className = 'ml-auto text-[9px] bg-emerald-600 text-white px-2 py-0.5 rounded-full font-black flex-shrink-0';
+    badge.textContent = '✓ อ่านแล้ว';
+  }
+};
+
 window.showComplianceGuideModal = function() {
   const pendingReviews = Number(AppState?.badges?.reviewsPending || 0);
   const hiddenProfiles = Array.isArray(AppState?.allProfiles)
     ? AppState.allProfiles.filter(p => p && p.active === false).length
     : 0;
+
+  let readAt = null;
+  try { readAt = localStorage.getItem('fmh_lumen_guide_read_v2'); } catch (_) {}
+  const readBannerHtml = readAt
+    ? `
+      <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-2">
+        <i class="fas fa-check-circle text-emerald-600"></i>
+        <span><strong>สถานะการอ่านของคุณ:</strong> กดรับทราบแล้วเมื่อ ${Utils.escapeHtml(new Date(readAt).toLocaleString('th-TH'))}</span>
+      </div>
+    `
+    : `
+      <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-start gap-2">
+        <i class="fas fa-bell mt-0.5 text-rose-600 animate-bounce"></i>
+        <span><strong>ยังไม่ได้ยืนยันการอ่าน:</strong> กรุณาอ่านกฎการทำงานด้านล่างให้ครบ แล้วกดปุ่ม <strong>&ldquo;รับทราบ&rdquo;</strong> ด้านล่างเพื่อบันทึกสถานะ</span>
+      </div>
+    `;
 
   const cases = [
     {
@@ -5237,9 +5278,10 @@ window.showComplianceGuideModal = function() {
     `;
 
   UI.showModal({
-    title: '🛡️ คู่มือ &amp; ประวัติแจ้งลบ (Lumen)',
+    title: '🛡️ คู่มือ &amp; กฎแจ้งลบ (Lumen)',
     message: `
-      <div class="max-h-[62vh] overflow-y-auto pr-1.5 space-y-3 text-xs text-[#3D3358] leading-relaxed">
+      <div class="max-h-[60vh] overflow-y-auto pr-1.5 space-y-3 text-xs text-[#3D3358] leading-relaxed">
+        ${readBannerHtml}
         ${pendingAlertHtml}
 
         <div class="p-3 rounded-xl bg-emerald-50/80 border border-emerald-200 space-y-1.5">
@@ -5247,7 +5289,7 @@ window.showComplianceGuideModal = function() {
             <i class="fas fa-shield-alt"></i> สถานะจริงใน Google Search Console (ตรวจล่าสุด 31 ธ.ค. 2026)
           </p>
           <p>• <strong>ผลตรวจโดเมน firstmodelhub.com:</strong> <span class="font-extrabold text-emerald-700">ปกติ ปลอดภัยดี ไม่พบปัญหา</span> (ไม่พบแจ้งเตือนลบหน้าเว็บ และ Manual Actions ไม่พบปัญหา)</p>
-          <p class="text-[11px] text-emerald-900">• <strong>ทำไมใน Lumen มี 6 ฉบับ แต่เว็บไม่เป็นไร?</strong> เพราะ Google ส่งสำเนาคำร้องทุกฉบับที่ได้รับเข้า Lumen แม้คำร้องนั้น Google จะ<strong>ปฏิเสธไม่ยอมลบให้</strong> หรือเป็น URL ที่ไม่ได้กระทบดัชนีเว็บหลักก็ตาม</p>
+          <p class="text-[11px] text-emerald-900">• <strong>ทำไมใน Lumen มี 6 ฉบับ แต่เว็บไม่เป็นไร?</strong> เพราะ Google ส่งสำเนาคำร้องทุกฉบับเข้า Lumen แม้คำร้องนั้น Google จะ<strong>ปฏิเสธไม่ยอมลบให้</strong> หรือเป็น URL ที่ไม่ได้กระทบดัชนีเว็บหลักก็ตาม</p>
         </div>
 
         <div class="p-3 rounded-xl bg-[#F8F5FF] border border-[#E8DDFF] space-y-1.5">
@@ -5255,8 +5297,7 @@ window.showComplianceGuideModal = function() {
             <i class="fas fa-info-circle"></i> สรุปข้อมูล Lumen &amp; ข้อจำกัดการดูรายละเอียด
           </p>
           <p>• <strong>รวมทั้งหมดที่พบ:</strong> <strong>6 ฉบับ</strong> (รวม <strong>12 รายการ URL</strong> &mdash; <strong>Defamation 5 ฉบับ / 11 URLs</strong> และ <strong>DMCA 1 ฉบับ / 1 URL</strong>)</p>
-          <p>• <strong>ข้อจำกัดสำคัญของ Lumen:</strong> สำหรับคำร้องประเภท <strong>Defamation</strong> ระบบของ Lumen จะล็อกรายละเอียดฉบับเต็มไว้ให้ดูได้เฉพาะบัญชีนักวิจัย (<em>"The full version of this notice is viewable only by users with a Lumen researcher credential"</em>) และจากเคสวันที่ 16 ธ.ค. 2026 ยืนยันได้ว่าผู้ร้องส่งมาจาก <strong>ประเทศไทย (TH 🇹🇭)</strong></p>
-          <p>• <strong>ดังนั้น:</strong> ไม่ต้องเสียเวลาเดาเนื้อหาด้านใน Lumen ให้ใช้ <strong>Google Search Console</strong> เป็นตัวเช็กผลจริงว่าโดนถอดหน้าไหนหรือไม่</p>
+          <p>• <strong>ข้อจำกัดสำคัญของ Lumen:</strong> คำร้องประเภท <strong>Defamation</strong> จะล็อกรายละเอียดฉบับเต็มไว้ให้ดูได้เฉพาะบัญชีนักวิจัย (<em>"viewable only by users with a Lumen researcher credential"</em>) และจากเคสวันที่ 16 ธ.ค. 2026 ยืนยันได้ว่าผู้ร้องส่งมาจาก <strong>ประเทศไทย (TH 🇹🇭)</strong></p>
         </div>
 
         <div class="space-y-2">
@@ -5272,7 +5313,7 @@ window.showComplianceGuideModal = function() {
           </p>
           <p>• <strong>1. ก่อนกดอนุมัติรีวิว:</strong> อ่านทุกข้อความให้ละเอียด <span class="text-rose-700 font-bold">ห้ามอนุมัติ</span> รีวิวที่มีคำด่าทอหยาบคาย, ใส่ร้าย, กล่าวหาลอยๆ โดยไม่มีหลักฐาน, หรือเปิดเผยข้อมูลส่วนตัว (ชื่อจริง, เบอร์โทร, ที่อยู่, เลขบัญชี ฯลฯ)</p>
           <p>• <strong>2. ก่อนเพิ่ม/แก้ไขโปรไฟล์:</strong> ตรวจสอบว่ารูปและข้อมูลมาจากเจ้าตัวจริง ห้ามนำรูปผู้อื่นมาแอบอ้างลงเว็บ</p>
-          <p>• <strong>3. เมื่อเจ้าตัว/เจ้าของรูปติดต่อขอเอาออก:</strong> ให้รีบกด <strong>"ปิดแสดงผล (ซ่อน)"</strong> ที่โปรไฟล์นั้นทันที เพื่อตัดปัญหาความเสี่ยงทางกฎหมาย</p>
+          <p>• <strong>3. เมื่อเจ้าตัว/เจ้าของรูปติดต่อขอเอาออก:</strong> ให้รีบกด <strong>&ldquo;ปิดแสดงผล (ซ่อน)&rdquo;</strong> ที่โปรไฟล์นั้นทันที เพื่อตัดปัญหาความเสี่ยงทางกฎหมาย</p>
         </div>
 
         <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1.5">
@@ -5289,8 +5330,8 @@ window.showComplianceGuideModal = function() {
           </p>
           <div class="text-[11px] text-sky-950 space-y-1">
             <p>1. <strong>รูปกระดิ่ง 🔔 (Messages):</strong> เช็กข้อความแจ้งเตือน <em>Notice of removal / DMCA removal</em> (จะเห็น URL เต็ม)</p>
-            <p>2. <strong>การจัดทำดัชนี &rarr; หน้าเว็บ (Pages):</strong> ดูหัวข้อ <em>สาเหตุที่หน้าไม่ได้รับการจัดทำดัชนี</em> ว่ามีแถว <em>"หน้าเว็บถูกนำออกเนื่องจากมีข้อร้องเรียนทางกฎหมาย"</em> หรือไม่</p>
-            <p>3. <strong>การดำเนินการโดยเจ้าหน้าที่ (Manual Actions):</strong> ต้องขึ้น <em>"ไม่พบปัญหา"</em> (ยืนยันว่าเว็บไม่โดนแบนภาพรวม)</p>
+            <p>2. <strong>การจัดทำดัชนี &rarr; หน้าเว็บ (Pages):</strong> ดูหัวข้อ <em>สาเหตุที่หน้าไม่ได้รับการจัดทำดัชนี</em> ว่ามีแถว <em>&ldquo;หน้าเว็บถูกนำออกเนื่องจากมีข้อร้องเรียนทางกฎหมาย&rdquo;</em> หรือไม่</p>
+            <p>3. <strong>การดำเนินการโดยเจ้าหน้าที่ (Manual Actions):</strong> ต้องขึ้น <em>&ldquo;ไม่พบปัญหา&rdquo;</em> (ยืนยันว่าเว็บไม่โดนแบนภาพรวม)</p>
             <p>4. <strong>การจัดทำดัชนี &rarr; การนำออก (Removals):</strong> เช็กคำขอนำออกจากผลค้นหาเพิ่มเติม</p>
           </div>
           <a href="https://lumendatabase.org/notices/search?term=firstmodelhub.com" target="_blank" rel="noopener noreferrer" class="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-white border border-sky-300 text-sky-800 font-extrabold hover:bg-sky-100 transition shadow-sm">
@@ -5301,9 +5342,32 @@ window.showComplianceGuideModal = function() {
     `,
     confirmText: 'รับทราบ',
     cancelText: 'ปิด',
-    isDestructive: false
+    isDestructive: false,
+    onConfirm: () => {
+      try { localStorage.setItem('fmh_lumen_guide_read_v2', new Date().toISOString()); } catch (_) {}
+      if (typeof window.updateComplianceMenuStatus === 'function') {
+        window.updateComplianceMenuStatus();
+      }
+    }
   });
 };
+
+if (!window._complianceBadgeHooked) {
+  window._complianceBadgeHooked = true;
+  if (typeof Controller !== 'undefined' && typeof Controller.renderBadgeUI === 'function') {
+    const _origRenderBadgeUI = Controller.renderBadgeUI.bind(Controller);
+    Controller.renderBadgeUI = function(...args) {
+      const res = _origRenderBadgeUI(...args);
+      try { window.updateComplianceMenuStatus(); } catch (_) {}
+      return res;
+    };
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => { try { window.updateComplianceMenuStatus(); } catch (_) {} });
+  } else {
+    try { window.updateComplianceMenuStatus(); } catch (_) {}
+  }
+}
 
 /* ========================================================
    Hi-Fi Audio Engine & Media Player (AdminOS)
