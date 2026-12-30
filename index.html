@@ -1332,7 +1332,6 @@ const AppState = {
     reviewsTotal: 0,
     reviewsVerified: 0,
     lineConfigured: null,
-    gpsLogsTotal: null,
     profilesTotal: 0,
     profilesWorking: 0,
     profilesAskQueue: 0,
@@ -2725,14 +2724,13 @@ const Controller = {
     const prevPending = AppState.badges.reviewsPending;
 
     try {
-      const [pendingRes, approvedRes, rejectedRes, allRevRes, verifiedRevRes, lineRes, gpsRes] = await Promise.all([
+      const [pendingRes, approvedRes, rejectedRes, allRevRes, verifiedRevRes, lineRes] = await Promise.all([
         supabase.from('profile_reviews').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
         supabase.from('profile_reviews').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
         supabase.from('profile_reviews').select('id', { count: 'exact', head: true }).eq('status', 'rejected'),
         supabase.from('profile_reviews').select('id', { count: 'exact', head: true }),
         supabase.from('profile_reviews').select('id', { count: 'exact', head: true }).eq('is_verified_booking', true),
-        supabase.from('site_settings').select('value').eq('key', 'admin_line_url').maybeSingle(),
-        supabase.from('admin_gps_logs').select('id', { count: 'exact', head: true })
+        supabase.from('site_settings').select('value').eq('key', 'admin_line_url').maybeSingle()
       ]);
 
       const b = AppState.badges;
@@ -2742,7 +2740,6 @@ const Controller = {
       if (!allRevRes.error) b.reviewsTotal = allRevRes.count ?? 0;
       if (!verifiedRevRes.error) b.reviewsVerified = verifiedRevRes.count ?? 0;
       if (!lineRes.error) b.lineConfigured = Boolean(lineRes.data?.value && String(lineRes.data.value).trim());
-      if (!gpsRes.error) b.gpsLogsTotal = gpsRes.count ?? 0;
       b.updatedAt = new Date();
 
       if (
@@ -2910,12 +2907,6 @@ const Controller = {
           <span><i class="fas fa-map-pin text-[#6A3DFF] w-4"></i> จังหวัดใช้งาน</span>
           <span class="font-black text-[#1F1733]">${b.provincesTotal} <span class="text-[#685E7E] font-bold">(ว่าง ${b.emptyProvinces})</span></span>
         </button>
-        ${b.gpsLogsTotal !== null ? `
-          <div class="w-full flex items-center justify-between px-2 py-1 text-[#685E7E]">
-            <span><i class="fas fa-history text-[#9D6BFF] w-4"></i> บันทึก GPS Log</span>
-            <span class="font-black text-[#1F1733]">${b.gpsLogsTotal.toLocaleString()}</span>
-          </div>
-        ` : ''}
       `;
     }
   },
