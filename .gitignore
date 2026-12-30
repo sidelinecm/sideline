@@ -1,0 +1,12 @@
+# Dependencies & environment secrets
+node_modules/
+.env
+.env.*
+
+# Local patch scripts, backups & temp files
+*.py
+*.bak
+*.bak_*
+index.html.bak*
+*_check.txt
+*.log
