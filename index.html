@@ -803,6 +803,13 @@
               </button>
             </li>
             <li>
+              <button class="nav-button w-full flex items-center gap-2 text-left py-2.5 px-4 text-xs" data-view="web-complaints-container">
+                <i class="fas fa-inbox w-5 text-center text-rose-600 flex-shrink-0"></i>
+                <span class="nav-label truncate">เรื่องร้องเรียนจากหน้าเว็บ</span>
+                <span id="sidebar-web-complaints-badge" class="hidden ml-auto text-[10px] bg-rose-600 text-white px-2 py-0.5 rounded-full font-black flex-shrink-0">0</span>
+              </button>
+            </li>
+            <li>
               <button class="nav-button w-full flex items-center gap-2 text-left py-2.5 px-4 text-xs" data-view="dashboard-container">
                 <i class="fas fa-chart-pie w-5 text-center text-[#6A3DFF] flex-shrink-0"></i>
                 <span class="nav-label truncate">แดชบอร์ดภาพรวม</span>
@@ -5634,20 +5641,183 @@ Controller.renderComplaintsReportContainer = async function() {
   if (typeof window.updateComplianceMenuStatus === 'function') window.updateComplianceMenuStatus();
 };
 
+window.refreshWebComplaintsBadge = async function() {
+  const el = document.getElementById('sidebar-web-complaints-badge');
+  if (!el || !AppState?.currentUser) return;
+  try {
+    const { count, error } = await supabase
+      .from('complaint_reports')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'pending');
+    if (error) return;
+    const c = Number(count || 0);
+    el.classList.toggle('hidden', c <= 0);
+    if (c > 0) {
+      el.textContent = `รอ ${c}`;
+      el.className = 'ml-auto text-[10px] bg-rose-600 text-white px-2 py-0.5 rounded-full font-black flex-shrink-0 animate-pulse';
+    }
+  } catch (_) {}
+};
+
+Controller.renderWebComplaintsContainer = async function() {
+  DOM.viewContent.innerHTML = `
+    <div class="space-y-5 animate-slide-up max-w-6xl mx-auto pb-10">
+      <div class="card-surface p-5 border border-rose-200 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-black text-[#1F1733] flex items-center gap-2">
+            <i class="fas fa-inbox text-rose-600"></i> กล่องรับเรื่องร้องเรียนจากหน้าเว็บ (firstmodelhub.com)
+          </h3>
+          <p class="text-xs text-[#685E7E] mt-0.5">แสดงรายละเอียดข้อเท็จจริง รูปภาพหลักฐานยืนยัน และช่องทางติดต่อกลับของผู้แจ้ง (ข้อมูลลับเฉพาะทีมงาน)</p>
+        </div>
+        <button type="button" id="btn-refresh-web-complaints" class="px-4 py-2 rounded-xl bg-[#F3EDFF] text-[#6A3DFF] border border-[#D8C8FF] text-xs font-extrabold hover:bg-[#E8DDFF] transition">
+          <i class="fas fa-sync-alt mr-1"></i> โหลดข้อมูลล่าสุด
+        </button>
+      </div>
+
+      <div class="card-surface p-5 space-y-4">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="wc-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-rose-600 text-white shadow" data-status="pending">⏳ รอตรวจสอบ</button>
+          <button type="button" class="wc-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF]" data-status="investigating">🔍 กำลังตรวจสอบ</button>
+          <button type="button" class="wc-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF]" data-status="resolved">✅ แก้ไขแล้ว</button>
+          <button type="button" class="wc-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF]" data-status="false_report">🚫 แจ้งเท็จ/เก็บหลักฐาน</button>
+          <button type="button" class="wc-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF]" data-status="all">📋 ทั้งหมด</button>
+        </div>
+        <div id="web-complaints-list" class="space-y-3">
+          <div class="flex justify-center p-10"><div class="loader-lg"></div></div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  let activeStatus = 'pending';
+
+  const loadComplaints = async () => {
+    const listEl = document.getElementById('web-complaints-list');
+    if (!listEl) return;
+    listEl.innerHTML = `<div class="flex justify-center p-10"><div class="loader-lg"></div></div>`;
+
+    let q = supabase.from('complaint_reports').select('*').order('created_at', { ascending: false }).limit(150);
+    if (activeStatus !== 'all') q = q.eq('status', activeStatus);
+    const { data: rows, error } = await q;
+    if (error) {
+      listEl.innerHTML = `<div class="p-6 text-center text-rose-600 font-bold text-xs">โหลดข้อมูลไม่สำเร็จ: ${Utils.escapeHtml(error.message)}<br><span class="text-[#685E7E]">(กรุณาตรวจสอบว่ารัน SQL สร้างตาราง complaint_reports ใน Supabase แล้ว)</span></div>`;
+      return;
+    }
+
+    const items = rows || [];
+    if (items.length === 0) {
+      listEl.innerHTML = `<div class="p-8 text-center text-[#685E7E] font-bold text-sm">ไม่มีรายการเรื่องร้องเรียนในหมวดนี้</div>`;
+      return;
+    }
+
+    const statusBadgeMap = {
+      pending: '<span class="bg-rose-100 text-rose-800 border border-rose-300 px-2.5 py-0.5 rounded-full text-[10px] font-black">⏳ รอตรวจสอบ</span>',
+      investigating: '<span class="bg-amber-100 text-amber-800 border border-amber-300 px-2.5 py-0.5 rounded-full text-[10px] font-black">🔍 กำลังตรวจสอบ</span>',
+      resolved: '<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-0.5 rounded-full text-[10px] font-black">✅ แก้ไขแล้ว</span>',
+      false_report: '<span class="bg-slate-800 text-white border border-slate-900 px-2.5 py-0.5 rounded-full text-[10px] font-black">🚫 แจ้งเท็จ/เก็บหลักฐาน</span>'
+    };
+
+    const chanLabel = { phone: 'เบอร์โทร', line: 'Line ID', email: 'อีเมล' };
+
+    listEl.innerHTML = items.map(c => {
+      const urls = Array.isArray(c.evidence_urls) ? c.evidence_urls : [];
+      const imgsHtml = urls.map((u, idx) => `
+        <a href="${Utils.escapeHtml(u)}" target="_blank" rel="noopener noreferrer" class="block w-20 h-20 rounded-xl overflow-hidden border-2 border-[#D8C8FF] hover:border-[#6A3DFF] transition bg-white flex-shrink-0" title="กดเพื่อดูรูปหลักฐานขนาดเต็ม">
+          <img src="${Utils.escapeHtml(u)}" alt="หลักฐาน ${idx + 1}" class="w-full h-full object-cover">
+        </a>
+      `).join('');
+
+      return `
+        <div class="p-4 rounded-2xl bg-[#F8F5FF] border border-[#E8DDFF] space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-black text-xs text-[#6A3DFF] bg-white px-2.5 py-0.5 rounded-full border border-[#D8C8FF]">${Utils.escapeHtml(c.ticket_code || `#${c.id}`)}</span>
+              ${statusBadgeMap[c.status] || ''}
+              <span class="text-xs font-extrabold text-[#1F1733]">${Utils.escapeHtml(c.category || '-')}</span>
+            </div>
+            <span class="text-[11px] font-bold text-[#685E7E]">${c.created_at ? new Date(c.created_at).toLocaleString('th-TH') : '-'}</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs bg-white p-3 rounded-xl border border-[#E8DDFF]">
+            <p><strong>โปรไฟล์/ลิงก์ที่แจ้ง:</strong> <span class="text-rose-700 font-bold break-all">${Utils.escapeHtml(c.target_info || '-')}</span></p>
+            <p><strong>ผู้แจ้ง:</strong> ${Utils.escapeHtml(c.reporter_name || '-')} • <strong>${Utils.escapeHtml(chanLabel[c.contact_channel] || c.contact_channel || '-')}:</strong> <span class="text-[#6A3DFF] font-extrabold">${Utils.escapeHtml(c.contact_value || '-')}</span></p>
+          </div>
+
+          <div class="text-xs text-[#1F1733] bg-white p-3 rounded-xl border border-[#E8DDFF] whitespace-pre-wrap leading-relaxed">
+            <strong class="block text-[#685E7E] mb-1">รายละเอียดข้อเท็จจริง:</strong>${Utils.escapeHtml(c.description || '-')}
+          </div>
+
+          ${urls.length ? `
+            <div>
+              <p class="text-[11px] font-extrabold text-[#4B4263] mb-1.5">📎 รูปภาพหลักฐานยืนยัน (${urls.length} รูป — แตะเพื่อขยาย):</p>
+              <div class="flex flex-wrap gap-2">${imgsHtml}</div>
+            </div>
+          ` : ''}
+
+          <div class="text-[10px] text-[#685E7E] bg-white/70 px-2.5 py-1.5 rounded-lg border border-[#E8DDFF]">
+            หลักฐานเทคนิคระบบ: IP = <code>${Utils.escapeHtml(c.reporter_ip || '-')}</code>
+          </div>
+
+          <div class="flex flex-wrap gap-2 pt-1">
+            ${c.status !== 'investigating' ? `<button type="button" class="wc-act-btn px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold" data-id="${c.id}" data-status="investigating">🔍 กำลังตรวจสอบ</button>` : ''}
+            ${c.status !== 'resolved' ? `<button type="button" class="wc-act-btn px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold" data-id="${c.id}" data-status="resolved">✅ แก้ไขแล้ว</button>` : ''}
+            ${c.status !== 'false_report' ? `<button type="button" class="wc-act-btn px-3 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-extrabold" data-id="${c.id}" data-status="false_report">🚫 แจ้งเท็จ/เก็บหลักฐาน</button>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    listEl.querySelectorAll('.wc-act-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const { error: uErr } = await supabase
+          .from('complaint_reports')
+          .update({ status: btn.dataset.status, updated_at: new Date().toISOString() })
+          .eq('id', btn.dataset.id);
+        if (uErr) return UI.showToast(uErr.message, 'error');
+        AdminSoundEffects.playSuccessBoom();
+        UI.showToast('อัปเดตสถานะเรื่องร้องเรียนแล้ว', 'success');
+        void window.refreshWebComplaintsBadge();
+        await loadComplaints();
+      });
+    });
+  };
+
+  document.querySelectorAll('.wc-tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      AdminSoundEffects.playPop();
+      activeStatus = btn.dataset.status;
+      document.querySelectorAll('.wc-tab-btn').forEach(b => {
+        b.className = b === btn
+          ? 'wc-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-rose-600 text-white shadow'
+          : 'wc-tab-btn px-3.5 py-2 rounded-full text-xs font-extrabold bg-[#F3EDFF] text-[#6A3DFF] border border-[#E8DDFF]';
+      });
+      void loadComplaints();
+    });
+  });
+
+  document.getElementById('btn-refresh-web-complaints')?.addEventListener('click', () => {
+    AdminSoundEffects.playPop();
+    void loadComplaints();
+  });
+
+  await loadComplaints();
+  void window.refreshWebComplaintsBadge();
+};
+
 if (!window._complianceBadgeHooked) {
   window._complianceBadgeHooked = true;
   if (typeof Controller !== 'undefined' && typeof Controller.renderBadgeUI === 'function') {
     const _origRenderBadgeUI = Controller.renderBadgeUI.bind(Controller);
     Controller.renderBadgeUI = function(...args) {
       const res = _origRenderBadgeUI(...args);
-      try { window.updateComplianceMenuStatus(); } catch (_) {}
+      try { window.updateComplianceMenuStatus(); void window.refreshWebComplaintsBadge(); } catch (_) {}
       return res;
     };
   }
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => { try { window.updateComplianceMenuStatus(); } catch (_) {} });
+    document.addEventListener('DOMContentLoaded', () => { try { window.updateComplianceMenuStatus(); void window.refreshWebComplaintsBadge(); } catch (_) {} });
   } else {
-    try { window.updateComplianceMenuStatus(); } catch (_) {}
+    try { window.updateComplianceMenuStatus(); void window.refreshWebComplaintsBadge(); } catch (_) {}
   }
 }
 
